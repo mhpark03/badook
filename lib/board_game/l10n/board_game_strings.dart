@@ -609,8 +609,8 @@ class BoardGameStrings {
     'games.sandArt.stuckMessage': '대기칸이 가득 찼어요.\n대기칸을 1개 추가할까요?',
     'games.sandArt.stuckNoSlot': '대기칸이 가득 찼어요.\n다시 도전해 보세요!',
     'games.sandArt.addSlot': '대기칸 추가',
-    'games.sandArt.addSlotMessage': '대기칸을 1개 추가합니다. (최대 7칸)',
-    'games.sandArt.maxSlots': '대기칸은 최대 7칸입니다',
+    'games.sandArt.addSlotMessage': '대기칸을 1개 추가합니다. (최대 10칸)',
+    'games.sandArt.maxSlots': '대기칸은 최대 10칸입니다',
     'games.sandArt.retry': '다시 하기',
     'games.sandArt.preparing': '그림 준비 중…',
   };
@@ -1219,8 +1219,8 @@ class BoardGameStrings {
     'games.sandArt.stuckMessage': '待機スペースが満杯です。\nスペースを1つ追加しますか？',
     'games.sandArt.stuckNoSlot': '待機スペースが満杯です。\nもう一度挑戦しよう！',
     'games.sandArt.addSlot': 'スペース追加',
-    'games.sandArt.addSlotMessage': '待機スペースを1つ追加します。（最大7）',
-    'games.sandArt.maxSlots': '待機スペースは最大7つです',
+    'games.sandArt.addSlotMessage': '待機スペースを1つ追加します。（最大10）',
+    'games.sandArt.maxSlots': '待機スペースは最大10です',
     'games.sandArt.retry': 'やり直す',
     'games.sandArt.preparing': '絵を準備中…',
   };
@@ -1825,8 +1825,8 @@ class BoardGameStrings {
     'games.sandArt.stuckMessage': 'All slots are full.\nAdd one more slot?',
     'games.sandArt.stuckNoSlot': 'All slots are full.\nTry again!',
     'games.sandArt.addSlot': 'Add Slot',
-    'games.sandArt.addSlotMessage': 'Adds one waiting slot. (Max 7)',
-    'games.sandArt.maxSlots': 'Maximum of 7 slots',
+    'games.sandArt.addSlotMessage': 'Adds one waiting slot. (Max 10)',
+    'games.sandArt.maxSlots': 'Maximum of 10 slots',
     'games.sandArt.retry': 'Retry',
     'games.sandArt.preparing': 'Preparing picture…',
   };
@@ -2239,8 +2239,8 @@ class BoardGameStrings {
     'games.sandArt.stuckMessage': '等待位已满。\n增加一个等待位？',
     'games.sandArt.stuckNoSlot': '等待位已满。\n再试一次吧！',
     'games.sandArt.addSlot': '增加等待位',
-    'games.sandArt.addSlotMessage': '增加一个等待位。（最多7个）',
-    'games.sandArt.maxSlots': '等待位最多7个',
+    'games.sandArt.addSlotMessage': '增加一个等待位。（最多10个）',
+    'games.sandArt.maxSlots': '等待位最多10个',
     'games.sandArt.retry': '重试',
     'games.sandArt.preparing': '正在准备画作…',
   };
