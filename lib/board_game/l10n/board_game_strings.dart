@@ -598,6 +598,21 @@ class BoardGameStrings {
     'games.janggi.geminiTooltipActive': 'Gemini AI 활성화됨',
     'games.janggi.geminiTooltipSettings': 'Gemini AI 설정',
     'games.janggi.geminiThinking': 'Gemini AI 생각 중...',
+    // Sand Art
+    'games.sandArt.name': '모래 아트 트럭',
+    'games.sandArt.subtitle': '그림의 모래를 트럭에 실어 비우세요!',
+    'games.sandArt.levelClear': '그림 비우기 완료!',
+    'games.sandArt.levelValue': '레벨 {level}',
+    'games.sandArt.nextLevel': '다음 레벨',
+    'games.sandArt.slotsFull': '대기칸이 가득 찼어요!',
+    'games.sandArt.stuckTitle': '더 이상 실을 수 없어요',
+    'games.sandArt.stuckMessage': '대기칸이 가득 찼어요.\n대기칸을 1개 추가할까요?',
+    'games.sandArt.stuckNoSlot': '대기칸이 가득 찼어요.\n다시 도전해 보세요!',
+    'games.sandArt.addSlot': '대기칸 추가',
+    'games.sandArt.addSlotMessage': '대기칸을 1개 추가합니다. (최대 7칸)',
+    'games.sandArt.maxSlots': '대기칸은 최대 7칸입니다',
+    'games.sandArt.retry': '다시 하기',
+    'games.sandArt.preparing': '그림 준비 중…',
   };
 
   // 일본어 문자열
@@ -1193,6 +1208,21 @@ class BoardGameStrings {
     'games.janggi.geminiTooltipActive': 'Gemini AI有効',
     'games.janggi.geminiTooltipSettings': 'Gemini AI設定',
     'games.janggi.geminiThinking': 'Gemini AI考え中...',
+    // Sand Art
+    'games.sandArt.name': 'サンドアートトラック',
+    'games.sandArt.subtitle': '絵の砂をトラックに積もう！',
+    'games.sandArt.levelClear': '絵を空にしました！',
+    'games.sandArt.levelValue': 'レベル {level}',
+    'games.sandArt.nextLevel': '次のレベル',
+    'games.sandArt.slotsFull': '待機スペースが満杯です！',
+    'games.sandArt.stuckTitle': 'これ以上積めません',
+    'games.sandArt.stuckMessage': '待機スペースが満杯です。\nスペースを1つ追加しますか？',
+    'games.sandArt.stuckNoSlot': '待機スペースが満杯です。\nもう一度挑戦しよう！',
+    'games.sandArt.addSlot': 'スペース追加',
+    'games.sandArt.addSlotMessage': '待機スペースを1つ追加します。（最大7）',
+    'games.sandArt.maxSlots': '待機スペースは最大7つです',
+    'games.sandArt.retry': 'やり直す',
+    'games.sandArt.preparing': '絵を準備中…',
   };
 
   // 영어 문자열
@@ -1784,6 +1814,21 @@ class BoardGameStrings {
     'games.janggi.geminiTooltipActive': 'Gemini AI Active',
     'games.janggi.geminiTooltipSettings': 'Gemini AI Settings',
     'games.janggi.geminiThinking': 'Gemini AI thinking...',
+    // Sand Art
+    'games.sandArt.name': 'Sand Art Trucks',
+    'games.sandArt.subtitle': 'Load the sand onto trucks!',
+    'games.sandArt.levelClear': 'Picture Cleared!',
+    'games.sandArt.levelValue': 'Level {level}',
+    'games.sandArt.nextLevel': 'Next Level',
+    'games.sandArt.slotsFull': 'Waiting slots are full!',
+    'games.sandArt.stuckTitle': 'Nothing left to load',
+    'games.sandArt.stuckMessage': 'All slots are full.\nAdd one more slot?',
+    'games.sandArt.stuckNoSlot': 'All slots are full.\nTry again!',
+    'games.sandArt.addSlot': 'Add Slot',
+    'games.sandArt.addSlotMessage': 'Adds one waiting slot. (Max 7)',
+    'games.sandArt.maxSlots': 'Maximum of 7 slots',
+    'games.sandArt.retry': 'Retry',
+    'games.sandArt.preparing': 'Preparing picture…',
   };
 
   // 중국어 문자열 (간체)
@@ -2183,6 +2228,21 @@ class BoardGameStrings {
     'games.janggi.geminiTooltipActive': 'Gemini AI已激活',
     'games.janggi.geminiTooltipSettings': 'Gemini AI设置',
     'games.janggi.geminiThinking': 'Gemini AI思考中...',
+    // Sand Art
+    'games.sandArt.name': '沙画卡车',
+    'games.sandArt.subtitle': '把画里的沙子装上卡车！',
+    'games.sandArt.levelClear': '画已清空！',
+    'games.sandArt.levelValue': '第 {level} 关',
+    'games.sandArt.nextLevel': '下一关',
+    'games.sandArt.slotsFull': '等待位已满！',
+    'games.sandArt.stuckTitle': '无法继续装载',
+    'games.sandArt.stuckMessage': '等待位已满。\n增加一个等待位？',
+    'games.sandArt.stuckNoSlot': '等待位已满。\n再试一次吧！',
+    'games.sandArt.addSlot': '增加等待位',
+    'games.sandArt.addSlotMessage': '增加一个等待位。（最多7个）',
+    'games.sandArt.maxSlots': '等待位最多7个',
+    'games.sandArt.retry': '重试',
+    'games.sandArt.preparing': '正在准备画作…',
   };
 
   // 언어별 문자열 맵

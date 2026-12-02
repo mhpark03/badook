@@ -11,6 +11,7 @@ import '../games/gomoku/gomoku_screen.dart';
 import '../games/othello/othello_screen.dart';
 import '../games/solitaire/solitaire_screen.dart';
 import '../games/baseball/baseball_screen.dart';
+import '../games/sand_art/sand_art_screen.dart';
 
 class BoardGameSelectionScreen extends StatelessWidget {
   final GameLanguage language;
@@ -122,6 +123,13 @@ class BoardGameSelectionScreen extends StatelessWidget {
         icon: Icons.pin,
         color: Colors.orange[800]!,
         onTap: (context) => _showBaseballDialog(context),
+      ),
+      _GameInfo(
+        title: 'games.sandArt.name'.tr(),
+        subtitle: 'games.sandArt.subtitle'.tr(),
+        icon: Icons.local_shipping,
+        color: Colors.amber[900]!,
+        screen: const SandArtScreen(),
       ),
     ];
 

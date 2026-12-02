@@ -37,6 +37,7 @@ import 'board_game/games/tetris_wide/tetris_wide_screen.dart';
 import 'board_game/games/minesweeper/minesweeper_screen.dart';
 import 'board_game/games/maze/maze_screen.dart';
 import 'board_game/games/bubble/bubble_screen.dart';
+import 'board_game/games/sand_art/sand_art_screen.dart';
 import 'board_game/games/mole/mole_screen.dart';
 import 'board_game/games/gomoku/gomoku_screen.dart';
 import 'board_game/games/othello/othello_screen.dart';
@@ -400,6 +401,7 @@ class L10n {
       'solitaire': '솔리테어',
       'maze': '미로',
       'bubble': '버블',
+      'sandart': '모래 아트 트럭',
       'whackamole': '두더지 잡기',
       'baseball': '숫자야구',
       'arrowmaze': '화살표 미로',
@@ -424,6 +426,7 @@ class L10n {
       'help_solitaire': '[게임 방법]\n카드를 규칙에 맞게 정리하여 4개의 기초 더미를 완성하는 게임입니다.\n\n[목표]\n- 4개의 기초 더미에 A부터 K까지 같은 무늬로 쌓기\n\n[규칙]\n- 테이블 카드: 빨강-검정 번갈아, 내림차순으로 쌓기\n- 기초 더미: 같은 무늬, 오름차순(A-K)으로 쌓기\n- 덱에서 카드를 뽑아 사용 가능\n\n[조작법]\n- 카드 드래그: 이동\n- 카드 더블클릭: 자동으로 기초 더미로 이동\n- 덱 클릭: 새 카드 뽑기',
       'help_maze': '[게임 방법]\n출구를 찾아 미로를 탈출하는 게임입니다.\n\n[조작법]\n- 화살표/스와이프: 이동\n- 벽은 통과 불가\n\n[게임 모드]\n- 다양한 크기의 미로\n- 시간 제한 모드\n\n[전략 팁]\n- 한쪽 벽을 계속 따라가면 출구 도달 가능\n- 분기점에서 방문한 곳 기억하기\n- 막다른 길에서는 되돌아가기',
       'help_bubble': '[게임 방법]\n같은 색 버블 3개 이상을 맞춰 터뜨리는 게임입니다.\n\n[조작법]\n- 조준: 마우스/터치로 방향 설정\n- 발사: 클릭/터치\n\n[규칙]\n- 같은 색 버블 3개 이상 연결 시 터짐\n- 터진 버블 아래 매달린 버블도 함께 떨어짐\n- 모든 버블을 제거하면 클리어\n\n[점수]\n- 한 번에 많이 터뜨릴수록 고득점\n- 연쇄로 떨어지는 버블 보너스\n\n[게임 오버]\n- 버블이 바닥 선까지 내려오면 종료',
+      'help_sandart': '[게임 방법]\n그림판에 쌓인 색 모래를 같은 색 차에 실어 그림판을 모두 비우는 게임입니다.\n\n[조작법]\n- 차 탭: 화살표 방향으로 출발 (앞이 막혀 있으면 못 나감)\n\n[규칙]\n- 빠져나온 차는 도로 대기칸(5칸)에서 맨 아래줄의 같은 색 모래를 실음\n- 아래 모래가 빠지면 위의 모래가 아래로 떨어짐\n- 가득 차면 떠남 (적재량은 화면의 숫자, 버스는 2배)\n- 그림판을 모두 비우면 클리어\n\n[게임 오버]\n- 대기칸이 가득 차고 모든 차가 실을 모래가 없으면 종료\n- 대기칸 추가 버튼으로 최대 7칸까지 늘릴 수 있음',
       'help_whackamole': '[게임 방법]\n구멍에서 올라오는 두더지를 빠르게 잡는 게임입니다.\n\n[조작법]\n- 클릭/터치: 두더지 잡기\n\n[규칙]\n- 두더지가 올라오면 빠르게 터치\n- 제한 시간 내에 최대한 많이 잡기\n- 폭탄을 잡으면 감점\n\n[점수]\n- 일반 두더지: +10점\n- 황금 두더지: +50점\n- 폭탄: -30점\n\n[레벨]\n- 레벨이 오르면 두더지가 더 빨리 숨음',
       'help_baseball': '[게임 방법]\n상대가 정한 3자리 숫자를 추리하는 게임입니다.\n\n[용어]\n- 스트라이크(S): 숫자와 위치 모두 일치\n- 볼(B): 숫자는 있지만 위치가 다름\n- 아웃: 숫자가 없음\n\n[예시]\n정답이 123일 때:\n- 123 입력 → 3S (정답!)\n- 132 입력 → 1S 2B\n- 456 입력 → 0S 0B (아웃)\n\n[규칙]\n- 각 자리 숫자는 중복 불가 (0~9)\n- 제한된 시도 횟수 내에 맞추기\n\n[전략]\n- 처음에 0, 1, 2로 시작해 숫자 범위 좁히기',
       'help_arrowmaze': '[게임 방법]\n화살표를 탭하여 모두 제거하는 퍼즐 게임입니다.\n\n[규칙]\n- 화살표를 탭하면 화살표 방향으로 날아갑니다\n- 날아가는 화살표가 다른 화살표와 충돌하면 원위치로 돌아옵니다\n- 충돌할 때마다 오류 카운트가 증가합니다\n- 모든 화살표를 제거하면 클리어!\n\n[난이도]\n- 쉬움: 10x10 그리드\n- 보통: 30x30 그리드\n- 어려움: 50x50 그리드\n\n[팁]\n- 힌트 버튼으로 탈출 가능한 화살표를 확인하세요\n- 오류 없이 클리어하면 완벽!',
@@ -440,7 +443,7 @@ class L10n {
       'termsOfService': '이용약관',
       'info': '정보',
       'aboutTitle': '게임 앱 소개',
-      'aboutContent': '다양한 게임을 즐길 수 있는 무료 게임 모음 앱입니다.\n\n[바둑]\n약 4,000년 역사의 전략 보드게임. 흑과 백이 번갈아 돌을 놓아 더 많은 영역을 차지하는 것이 목표입니다.\n- AI 대국, 2인 대국, 사활 문제\n\n[장기]\n한국의 전통 전략 보드게임. 각 16개의 기물을 움직여 상대편의 왕(장)을 잡는 것이 목표입니다.\n- AI 대국, 2인 대국\n\n[카드게임]\n- 마이티: 5인용 트릭테이킹 게임. 여당과 야당으로 나뉘어 점수를 겨룹니다.\n- 하트: 하트 카드와 스페이드Q를 피하며 최저 점수를 노리는 게임.\n- 훌라: 같은 숫자나 연속된 숫자 조합을 만들어 먼저 패를 버리면 승리.\n- 원카드: UNO와 유사한 게임. 같은 숫자나 무늬의 카드를 내며 먼저 패를 없애면 승리.\n- 하이로우: 다음 카드가 높을지 낮을지 맞추는 게임.\n- 세븐포커: 7장의 카드로 족보를 만들어 겨루는 포커 게임.\n\n[보드게임]\n- 오목: 먼저 5개를 연속으로 놓으면 승리.\n- 오델로: 상대 돌을 뒤집어 더 많은 돌을 확보하는 게임.\n- 테트리스: 떨어지는 블록을 쌓아 줄을 완성하면 사라지는 퍼즐 게임.\n- 지뢰찾기: 숫자 힌트로 지뢰 위치를 추리하는 게임.\n- 솔리테어: 카드를 규칙에 맞게 정리하는 1인용 카드 게임.\n- 버블: 같은 색 버블 3개 이상을 맞춰 터뜨리는 게임.\n- 두더지 잡기: 구멍에서 올라오는 두더지를 빠르게 잡는 게임.\n- 숫자야구: 3자리 숫자를 추리하는 논리 게임.\n- 블록 크러시: 초기 블록이 채워진 보드에서 줄을 완성하여 초기 블록을 모두 제거하는 게임.\n\n[탈출게임]\n- 미로: 출구를 찾아 미로를 탈출하는 게임.\n- 화살표 미로: 화살표를 탭하여 모두 제거하는 퍼즐 게임.\n- 주차장 탈출: 막힌 차들을 탭하여 주차장에서 탈출시키는 게임.\n- 교차로 탈출: 차량 위 화살표 방향대로 교차로를 통과시켜 탈출시키는 게임.\n\n[스도쿠]\n9x9 칸에 1~9 숫자를 중복 없이 채우는 논리 퍼즐.\n- 클래식: 기본 스도쿠. 가로, 세로, 3x3 박스에 같은 숫자 금지.\n- 사무라이: 5개의 스도쿠가 겹쳐진 대형 퍼즐.\n- 킬러: 점선 영역 내 숫자 합이 주어진 숫자와 일치해야 함.\n- 숫자합: 인접한 칸의 합이 힌트로 주어지는 변형.\n\n[전통게임]\n- 윷놀이: 윷을 던져 도/개/걸/윷/모에 따라 말을 이동시켜 먼저 나오면 승리.\n\n모든 게임은 오프라인에서 무료로 즐길 수 있습니다.',
+      'aboutContent': '다양한 게임을 즐길 수 있는 무료 게임 모음 앱입니다.\n\n[바둑]\n약 4,000년 역사의 전략 보드게임. 흑과 백이 번갈아 돌을 놓아 더 많은 영역을 차지하는 것이 목표입니다.\n- AI 대국, 2인 대국, 사활 문제\n\n[장기]\n한국의 전통 전략 보드게임. 각 16개의 기물을 움직여 상대편의 왕(장)을 잡는 것이 목표입니다.\n- AI 대국, 2인 대국\n\n[카드게임]\n- 마이티: 5인용 트릭테이킹 게임. 여당과 야당으로 나뉘어 점수를 겨룹니다.\n- 하트: 하트 카드와 스페이드Q를 피하며 최저 점수를 노리는 게임.\n- 훌라: 같은 숫자나 연속된 숫자 조합을 만들어 먼저 패를 버리면 승리.\n- 원카드: UNO와 유사한 게임. 같은 숫자나 무늬의 카드를 내며 먼저 패를 없애면 승리.\n- 하이로우: 다음 카드가 높을지 낮을지 맞추는 게임.\n- 세븐포커: 7장의 카드로 족보를 만들어 겨루는 포커 게임.\n\n[보드게임]\n- 오목: 먼저 5개를 연속으로 놓으면 승리.\n- 오델로: 상대 돌을 뒤집어 더 많은 돌을 확보하는 게임.\n- 테트리스: 떨어지는 블록을 쌓아 줄을 완성하면 사라지는 퍼즐 게임.\n- 지뢰찾기: 숫자 힌트로 지뢰 위치를 추리하는 게임.\n- 솔리테어: 카드를 규칙에 맞게 정리하는 1인용 카드 게임.\n- 버블: 같은 색 버블 3개 이상을 맞춰 터뜨리는 게임.\n- 모래 아트 트럭: 그림판의 색 모래를 같은 색 차에 실어 모두 비우는 게임.\n- 두더지 잡기: 구멍에서 올라오는 두더지를 빠르게 잡는 게임.\n- 숫자야구: 3자리 숫자를 추리하는 논리 게임.\n- 블록 크러시: 초기 블록이 채워진 보드에서 줄을 완성하여 초기 블록을 모두 제거하는 게임.\n\n[탈출게임]\n- 미로: 출구를 찾아 미로를 탈출하는 게임.\n- 화살표 미로: 화살표를 탭하여 모두 제거하는 퍼즐 게임.\n- 주차장 탈출: 막힌 차들을 탭하여 주차장에서 탈출시키는 게임.\n- 교차로 탈출: 차량 위 화살표 방향대로 교차로를 통과시켜 탈출시키는 게임.\n\n[스도쿠]\n9x9 칸에 1~9 숫자를 중복 없이 채우는 논리 퍼즐.\n- 클래식: 기본 스도쿠. 가로, 세로, 3x3 박스에 같은 숫자 금지.\n- 사무라이: 5개의 스도쿠가 겹쳐진 대형 퍼즐.\n- 킬러: 점선 영역 내 숫자 합이 주어진 숫자와 일치해야 함.\n- 숫자합: 인접한 칸의 합이 힌트로 주어지는 변형.\n\n[전통게임]\n- 윷놀이: 윷을 던져 도/개/걸/윷/모에 따라 말을 이동시켜 먼저 나오면 승리.\n\n모든 게임은 오프라인에서 무료로 즐길 수 있습니다.',
       'helpTitle': '게임 방법',
       'helpRules': '기본 규칙',
       'helpRulesContent': '• 흑이 먼저 시작합니다\n• 빈 교차점에 돌을 놓습니다\n• 상대 돌을 완전히 둘러싸면 잡을 수 있습니다\n• 더 많은 영역을 차지한 쪽이 승리합니다\n• 백은 6.5점의 덤을 받습니다',
@@ -639,6 +642,7 @@ class L10n {
       'solitaire': 'Solitaire',
       'maze': 'Maze',
       'bubble': 'Bubble',
+      'sandart': 'Sand Art Trucks',
       'whackamole': 'Whack-a-Mole',
       'baseball': 'Number Baseball',
       'arrowmaze': 'Arrow Maze',
@@ -663,6 +667,7 @@ class L10n {
       'help_solitaire': '[How to Play]\nArrange cards to build 4 foundation piles by suit (A to K).\n\n[Rules]\n- Tableau: Stack cards in descending order, alternating colors\n- Foundation: Build up by suit from Ace\n\n[Tip]\nReveal face-down cards as priority!',
       'help_maze': '[How to Play]\nFind the path from start to exit.\n\n[Controls]\n- Swipe or use arrows to move\n- Find the shortest path for best score\n\n[Tip]\nFollow one wall to eventually find the exit!',
       'help_bubble': '[How to Play]\nShoot bubbles to match 3 or more of the same color.\nMatched bubbles pop and disappear.\n\n[Rules]\n- Aim and shoot to attach bubbles\n- Clear all bubbles to win\n\n[Tip]\nAim for clusters and use bounces off walls!',
+      'help_sandart': '[How to Play]\nLoad the colored sand from the picture onto matching cars until the picture is empty.\n\n[Controls]\n- Tap a car: it drives in its arrow direction (only if the way is clear)\n\n[Rules]\n- Cars wait in the road slots (5) and load matching sand from the bottom row\n- When bottom sand is taken, the sand above falls down\n- Cars leave when full (the number shows how much is left; buses carry double)\n- Empty the whole picture to clear\n\n[Game Over]\n- All slots are full and no car can load\n- Use Add Slot to expand up to 7 slots',
       'help_whackamole': '[How to Play]\nQuickly tap moles as they pop up from holes.\n\n[Controls]\n- Tap/Click: Hit the mole\n\n[Rules]\n- Hit moles as fast as possible\n- Get as many as you can before time runs out\n- Avoid hitting bombs\n\n[Scoring]\n- Regular mole: +10 points\n- Golden mole: +50 points\n- Bomb: -30 points\n\n[Levels]\nMoles hide faster as levels increase!',
       'help_baseball': '[How to Play]\nGuess the secret 3-digit number.\n\n[Terms]\n- Strike (S): Correct digit in correct position\n- Ball (B): Correct digit in wrong position\n- Out: Digit not in the number\n\n[Example]\nIf answer is 123:\n- Input 123 -> 3S (Correct!)\n- Input 132 -> 1S 2B\n- Input 456 -> 0S 0B (Out)\n\n[Rules]\n- Each digit is unique (0-9)\n- Guess within limited attempts\n\n[Strategy]\nStart with 0, 1, 2 to narrow down digits!',
       'help_arrowmaze': '[How to Play]\nTap arrows to remove them all from the board.\n\n[Rules]\n- Tap an arrow to make it fly in its direction\n- If a flying arrow hits another arrow, it returns to its position\n- Error count increases with each collision\n- Clear by removing all arrows!\n\n[Difficulty]\n- Easy: 10x10 grid\n- Normal: 30x30 grid\n- Hard: 50x50 grid\n\n[Tips]\n- Use the hint button to find escapable arrows\n- Clear without errors for Perfect!',
@@ -679,7 +684,7 @@ class L10n {
       'termsOfService': 'Terms of Service',
       'info': 'Info',
       'aboutTitle': 'About This App',
-      'aboutContent': 'A free game collection app with various games.\n\n[Go (Baduk)]\nA strategic board game with 4,000 years of history. Players take turns placing stones to control more territory.\n- AI match, 2-player, Life & Death problems\n\n[Janggi]\nKorean traditional strategy board game. Move 16 pieces to capture the opponent\'s king.\n- AI match, 2-player mode\n\n[Card Games]\n- Mighty: 5-player trick-taking game with government vs opposition teams.\n- Hearts: Avoid hearts and Queen of Spades to get the lowest score.\n- Hula: Make sets of same numbers or sequences to discard all cards first.\n- OneCard: Similar to UNO. Match numbers or suits to empty your hand first.\n- HiLo: Guess if the next card will be higher or lower.\n- Seven Poker: Create poker hands with 7 cards.\n\n[Board Games]\n- Gomoku: First to place 5 stones in a row wins.\n- Othello: Flip opponent\'s pieces to control the board.\n- Tetris: Stack falling blocks to complete and clear lines.\n- Minesweeper: Use number hints to find hidden mines.\n- Solitaire: Single-player card game to arrange cards by rules.\n- Bubble: Match 3 or more same-colored bubbles to pop them.\n- Whack-a-Mole: Quickly hit moles as they pop up from holes.\n- Number Baseball: Logic game to guess a 3-digit number.\n- Block Crush: Clear all initial blocks by completing lines on a pre-filled board.\n\n[Escape Games]\n- Maze: Find the exit and escape the maze.\n- Arrow Maze: Puzzle game where you tap arrows to remove them all.\n- Parking Escape: Tap blocked cars to escape them from the parking lot.\n- Intersection Escape: Guide cars through intersections based on arrow directions.\n\n[Sudoku]\nFill a 9x9 grid with numbers 1-9 without repetition.\n- Classic: Standard sudoku. No duplicates in rows, columns, or 3x3 boxes.\n- Samurai: 5 overlapping sudoku grids in one large puzzle.\n- Killer: Numbers in dotted cages must sum to the given total.\n- Sum: Adjacent cells have sum hints as clues.\n\n[Traditional Games]\n- Yut Nori: Throw yut sticks and move pieces based on results (Do/Gae/Geol/Yut/Mo).\n\nAll games are free to play offline.',
+      'aboutContent': 'A free game collection app with various games.\n\n[Go (Baduk)]\nA strategic board game with 4,000 years of history. Players take turns placing stones to control more territory.\n- AI match, 2-player, Life & Death problems\n\n[Janggi]\nKorean traditional strategy board game. Move 16 pieces to capture the opponent\'s king.\n- AI match, 2-player mode\n\n[Card Games]\n- Mighty: 5-player trick-taking game with government vs opposition teams.\n- Hearts: Avoid hearts and Queen of Spades to get the lowest score.\n- Hula: Make sets of same numbers or sequences to discard all cards first.\n- OneCard: Similar to UNO. Match numbers or suits to empty your hand first.\n- HiLo: Guess if the next card will be higher or lower.\n- Seven Poker: Create poker hands with 7 cards.\n\n[Board Games]\n- Gomoku: First to place 5 stones in a row wins.\n- Othello: Flip opponent\'s pieces to control the board.\n- Tetris: Stack falling blocks to complete and clear lines.\n- Minesweeper: Use number hints to find hidden mines.\n- Solitaire: Single-player card game to arrange cards by rules.\n- Bubble: Match 3 or more same-colored bubbles to pop them.\n- Sand Art Trucks: Load colored sand from the picture onto matching cars until it is empty.\n- Whack-a-Mole: Quickly hit moles as they pop up from holes.\n- Number Baseball: Logic game to guess a 3-digit number.\n- Block Crush: Clear all initial blocks by completing lines on a pre-filled board.\n\n[Escape Games]\n- Maze: Find the exit and escape the maze.\n- Arrow Maze: Puzzle game where you tap arrows to remove them all.\n- Parking Escape: Tap blocked cars to escape them from the parking lot.\n- Intersection Escape: Guide cars through intersections based on arrow directions.\n\n[Sudoku]\nFill a 9x9 grid with numbers 1-9 without repetition.\n- Classic: Standard sudoku. No duplicates in rows, columns, or 3x3 boxes.\n- Samurai: 5 overlapping sudoku grids in one large puzzle.\n- Killer: Numbers in dotted cages must sum to the given total.\n- Sum: Adjacent cells have sum hints as clues.\n\n[Traditional Games]\n- Yut Nori: Throw yut sticks and move pieces based on results (Do/Gae/Geol/Yut/Mo).\n\nAll games are free to play offline.',
       'helpTitle': 'How to Play',
       'helpRules': 'Basic Rules',
       'helpRulesContent': '• Black plays first\n• Place stones on empty intersections\n• Surround opponent stones to capture them\n• Control more territory to win\n• White receives 6.5 points komi',
@@ -878,6 +883,7 @@ class L10n {
       'solitaire': 'ソリティア',
       'maze': '迷路',
       'bubble': 'バブル',
+      'sandart': 'サンドアートトラック',
       'whackamole': 'モグラたたき',
       'baseball': 'ナンバーベースボール',
       'arrowmaze': '矢印迷路',
@@ -902,6 +908,7 @@ class L10n {
       'help_solitaire': '[遊び方]\nカードを並べて4つの基礎の山（AからK）を作ります。\n\n[ルール]\n- 場札：色を交互に降順で積む\n- 基礎：スートごとにAから昇順で積む\n\n[コツ]\n裏返しのカードを優先的に表にしよう！',
       'help_maze': '[遊び方]\nスタートから出口までの道を見つけます。\n\n[操作]\n- スワイプか矢印キーで移動\n- 最短経路で最高スコア\n\n[コツ]\n壁に沿って進めば必ず出口に辿り着く！',
       'help_bubble': '[遊び方]\nバブルを発射して同じ色を3つ以上揃えます。\n揃ったバブルは弾けて消えます。\n\n[ルール]\n- 狙いを定めてバブルを発射\n- すべてのバブルを消せばクリア\n\n[コツ]\nまとまりを狙い、壁で跳ね返そう！',
+      'help_sandart': '[遊び方]\n絵に積もった色の砂を同じ色の車に積んで、絵を全部空にするゲームです。\n\n[操作]\n- 車をタップ: 矢印の方向へ出発（前が塞がっていると出られません）\n\n[ルール]\n- 出た車は道路の待機スペース(5)で一番下の列の同じ色の砂を積む\n- 下の砂がなくなると上の砂が落ちてくる\n- 満杯になると出発（数字は残り量、バスは2倍）\n- 絵を全部空にするとクリア\n\n[ゲームオーバー]\n- 待機スペースが満杯で、どの車も積めないと終了\n- スペース追加で最大7つまで増やせます',
       'help_whackamole': '[遊び方]\n穴から出てくるモグラを素早く叩くゲームです。\n\n[操作]\n- タップ/クリック：モグラを叩く\n\n[ルール]\n- モグラが出たら素早くタップ\n- 制限時間内にできるだけ多く叩く\n- 爆弾を叩くと減点\n\n[得点]\n- 通常モグラ：+10点\n- 金モグラ：+50点\n- 爆弾：-30点\n\n[レベル]\nレベルが上がるとモグラがより早く隠れる！',
       'help_baseball': '[遊び方]\n相手が決めた3桁の数字を推理するゲームです。\n\n[用語]\n- ストライク(S)：数字と位置が両方一致\n- ボール(B)：数字はあるが位置が違う\n- アウト：数字がない\n\n[例]\n正解が123の場合：\n- 123入力 → 3S（正解！）\n- 132入力 → 1S 2B\n- 456入力 → 0S 0B（アウト）\n\n[ルール]\n- 各桁の数字は重複不可（0~9）\n- 制限回数内に当てる\n\n[戦略]\n最初に0、1、2で始めて数字の範囲を絞ろう！',
       'help_arrowmaze': '[遊び方]\n矢印をタップしてすべて除去するパズルゲームです。\n\n[ルール]\n- 矢印をタップすると、その方向に飛んでいきます\n- 飛んでいる矢印が他の矢印にぶつかると、元の位置に戻ります\n- 衝突するたびにエラーカウントが増加します\n- すべての矢印を除去するとクリア！\n\n[難易度]\n- 簡単：10x10グリッド\n- 普通：30x30グリッド\n- 難しい：50x50グリッド\n\n[コツ]\n- ヒントボタンで脱出可能な矢印を確認しよう\n- エラーなしでクリアすると完璧！',
@@ -918,7 +925,7 @@ class L10n {
       'termsOfService': '利用規約',
       'info': '情報',
       'aboutTitle': 'アプリ紹介',
-      'aboutContent': '様々なゲームを楽しめる無料ゲームコレクションアプリです。\n\n[囲碁]\n約4,000年の歴史を持つ戦略ボードゲーム。黒と白が交互に石を置き、より多くの領域を確保します。\n- AI対局、二人対局、詰碁問題\n\n[将棋]\n韓国の伝統的な戦略ボードゲーム。16個の駒を動かして相手の王を取ります。\n- AI対局、二人対局\n\n[カードゲーム]\n- マイティ: 5人用トリックテイキングゲーム。与党と野党に分かれて得点を競います。\n- ハーツ: ハートとスペードQを避けて最低点を目指すゲーム。\n- フラ: 同じ数字や連続した数字の組み合わせを作り、先に手札をなくせば勝ち。\n- ワンカード: UNOに似たゲーム。同じ数字か柄のカードを出して先に手札をなくす。\n- ハイロー: 次のカードが高いか低いかを当てるゲーム。\n- セブンポーカー: 7枚のカードで役を作って勝負するポーカー。\n\n[ボードゲーム]\n- 五目並べ: 先に5つ並べれば勝ち。\n- オセロ: 相手の石をひっくり返して多くの石を確保するゲーム。\n- テトリス: 落ちてくるブロックを積み、列を揃えて消すパズルゲーム。\n- マインスイーパー: 数字のヒントで地雷の位置を推理するゲーム。\n- ソリティア: ルールに従ってカードを並べる一人用カードゲーム。\n- バブル: 同じ色のバブルを3つ以上揃えて消すゲーム。\n- モグラたたき: 穴から出てくるモグラを素早く叩くゲーム。\n- ナンバーベースボール: 3桁の数字を推理するロジックゲーム。\n- ブロッククラッシュ: 初期ブロックが配置されたボードでラインを完成させ、初期ブロックを全て除去するゲーム。\n\n[脱出ゲーム]\n- 迷路: 出口を見つけて脱出するゲーム。\n- 矢印迷路: 矢印をタップしてすべて除去するパズルゲーム。\n- 駐車場脱出: 詰まった車をタップして駐車場から脱出させるゲーム。\n- 交差点脱出: 矢印の方向に従って交差点を通過させ車を脱出させるゲーム。\n\n[数独]\n9x9マスに1~9の数字を重複なく埋めるパズル。\n- クラシック: 基本の数独。縦、横、3x3ボックスに同じ数字は入れません。\n- サムライ: 5つの数独が重なった大型パズル。\n- キラー: 点線の領域内の数字の合計が指定された数になる必要があります。\n- 数字合計: 隣接するマスの合計がヒントとして与えられます。\n\n[伝統ゲーム]\n- ユンノリ: ユッを投げてド/ゲ/ゴル/ユッ/モに従って駒を動かし、先に出れば勝ち。\n\nすべてのゲームはオフラインで無料でプレイできます。',
+      'aboutContent': '様々なゲームを楽しめる無料ゲームコレクションアプリです。\n\n[囲碁]\n約4,000年の歴史を持つ戦略ボードゲーム。黒と白が交互に石を置き、より多くの領域を確保します。\n- AI対局、二人対局、詰碁問題\n\n[将棋]\n韓国の伝統的な戦略ボードゲーム。16個の駒を動かして相手の王を取ります。\n- AI対局、二人対局\n\n[カードゲーム]\n- マイティ: 5人用トリックテイキングゲーム。与党と野党に分かれて得点を競います。\n- ハーツ: ハートとスペードQを避けて最低点を目指すゲーム。\n- フラ: 同じ数字や連続した数字の組み合わせを作り、先に手札をなくせば勝ち。\n- ワンカード: UNOに似たゲーム。同じ数字か柄のカードを出して先に手札をなくす。\n- ハイロー: 次のカードが高いか低いかを当てるゲーム。\n- セブンポーカー: 7枚のカードで役を作って勝負するポーカー。\n\n[ボードゲーム]\n- 五目並べ: 先に5つ並べれば勝ち。\n- オセロ: 相手の石をひっくり返して多くの石を確保するゲーム。\n- テトリス: 落ちてくるブロックを積み、列を揃えて消すパズルゲーム。\n- マインスイーパー: 数字のヒントで地雷の位置を推理するゲーム。\n- ソリティア: ルールに従ってカードを並べる一人用カードゲーム。\n- バブル: 同じ色のバブルを3つ以上揃えて消すゲーム。\n- サンドアートトラック: 絵の色の砂を同じ色の車に積んで全部空にするゲーム。\n- モグラたたき: 穴から出てくるモグラを素早く叩くゲーム。\n- ナンバーベースボール: 3桁の数字を推理するロジックゲーム。\n- ブロッククラッシュ: 初期ブロックが配置されたボードでラインを完成させ、初期ブロックを全て除去するゲーム。\n\n[脱出ゲーム]\n- 迷路: 出口を見つけて脱出するゲーム。\n- 矢印迷路: 矢印をタップしてすべて除去するパズルゲーム。\n- 駐車場脱出: 詰まった車をタップして駐車場から脱出させるゲーム。\n- 交差点脱出: 矢印の方向に従って交差点を通過させ車を脱出させるゲーム。\n\n[数独]\n9x9マスに1~9の数字を重複なく埋めるパズル。\n- クラシック: 基本の数独。縦、横、3x3ボックスに同じ数字は入れません。\n- サムライ: 5つの数独が重なった大型パズル。\n- キラー: 点線の領域内の数字の合計が指定された数になる必要があります。\n- 数字合計: 隣接するマスの合計がヒントとして与えられます。\n\n[伝統ゲーム]\n- ユンノリ: ユッを投げてド/ゲ/ゴル/ユッ/モに従って駒を動かし、先に出れば勝ち。\n\nすべてのゲームはオフラインで無料でプレイできます。',
       'helpTitle': '遊び方',
       'helpRules': '基本ルール',
       'helpRulesContent': '• 黒が先手です\n• 空いている交点に石を置きます\n• 相手の石を完全に囲むと取れます\n• より多くの領域を確保した方が勝ちです\n• 白には6.5目のコミがあります',
@@ -1117,6 +1124,7 @@ class L10n {
       'solitaire': '纸牌接龙',
       'maze': '迷宫',
       'bubble': '泡泡',
+      'sandart': '沙画卡车',
       'whackamole': '打地鼠',
       'baseball': '数字棒球',
       'arrowmaze': '箭头迷宫',
@@ -1141,6 +1149,7 @@ class L10n {
       'help_solitaire': '[游戏方法]\n整理纸牌，按花色建立4个基础牌堆（A到K）。\n\n[规则]\n- 列牌：红黑交替降序堆叠\n- 基础：按花色从A升序堆叠\n\n[提示]\n优先翻开朝下的牌！',
       'help_maze': '[游戏方法]\n找到从起点到出口的路径。\n\n[控制]\n- 滑动或使用箭头移动\n- 找到最短路径获得最高分\n\n[提示]\n沿着墙壁走最终能找到出口！',
       'help_bubble': '[游戏方法]\n发射泡泡，连接3个以上相同颜色的泡泡。\n相连的泡泡会消除。\n\n[规则]\n- 瞄准后发射泡泡\n- 消除所有泡泡获胜\n\n[提示]\n瞄准泡泡群，利用墙壁反弹！',
+      'help_sandart': '[游戏方法]\n把画中堆积的彩色沙子装进同色车辆，清空整幅画。\n\n[操作]\n- 点击车辆: 沿箭头方向驶出（前方被挡则无法驶出）\n\n[规则]\n- 驶出的车在道路等待位(5个)装载最下面一行的同色沙子\n- 下方沙子被装走后，上方沙子会落下\n- 装满后离开（数字为剩余量，巴士为2倍）\n- 清空整幅画即过关\n\n[游戏结束]\n- 等待位已满且所有车都无沙可装\n- 可通过增加等待位扩展到最多7个',
       'help_whackamole': '[游戏方法]\n快速敲打从洞里冒出的地鼠。\n\n[控制]\n- 点击/触摸：敲打地鼠\n\n[规则]\n- 地鼠出现时快速点击\n- 在限定时间内尽可能多地敲打\n- 敲打炸弹会扣分\n\n[得分]\n- 普通地鼠：+10分\n- 金色地鼠：+50分\n- 炸弹：-30分\n\n[等级]\n等级越高，地鼠躲得越快！',
       'help_baseball': '[游戏方法]\n猜测对方设定的3位数字。\n\n[术语]\n- 好球(S)：数字和位置都正确\n- 坏球(B)：数字正确但位置错误\n- 出局：数字不存在\n\n[示例]\n答案为123时：\n- 输入123 → 3S（正确！）\n- 输入132 → 1S 2B\n- 输入456 → 0S 0B（出局）\n\n[规则]\n- 每位数字不能重复（0~9）\n- 在限定次数内猜中\n\n[策略]\n先用0、1、2开始缩小数字范围！',
       'help_arrowmaze': '[游戏方法]\n点击箭头将它们全部移除的益智游戏。\n\n[规则]\n- 点击箭头，箭头会向其指向的方向飞去\n- 飞行中的箭头碰到其他箭头会返回原位\n- 每次碰撞错误计数增加\n- 移除所有箭头即可通关！\n\n[难度]\n- 简单：10x10网格\n- 普通：30x30网格\n- 困难：50x50网格\n\n[提示]\n- 使用提示按钮查找可逃脱的箭头\n- 无错误通关即为完美！',
@@ -1157,7 +1166,7 @@ class L10n {
       'termsOfService': '服务条款',
       'info': '信息',
       'aboutTitle': '应用介绍',
-      'aboutContent': '一款包含多种游戏的免费游戏合集应用。\n\n[围棋]\n拥有约4000年历史的策略棋盘游戏。黑白双方交替落子，目标是占领更多领地。\n- AI对弈、双人对弈、死活题\n\n[象棋]\n韩国传统策略棋盘游戏。移动16个棋子，目标是将死对方的王。\n- AI对弈、双人对弈\n\n[纸牌游戏]\n- Mighty: 5人墩牌游戏，分为执政党和在野党进行得分竞争。\n- 红心大战: 避开红心和黑桃Q，争取最低分的游戏。\n- Hula: 组成相同数字或连续数字的组合，先出完手牌者获胜。\n- UNO: 出相同数字或花色的牌，先出完手牌者获胜。\n- 高低: 猜测下一张牌是高还是低的游戏。\n- 七张扑克: 用7张牌组成牌型进行比拼。\n\n[棋盘游戏]\n- 五子棋: 先连成5子者获胜。\n- 黑白棋: 翻转对方棋子，占据更多棋盘。\n- 俄罗斯方块: 堆叠下落的方块，完成一行即可消除。\n- 扫雷: 根据数字提示推理地雷位置。\n- 纸牌接龙: 按规则整理纸牌的单人游戏。\n- 泡泡: 将3个以上相同颜色的泡泡连在一起消除。\n- 打地鼠: 快速敲打从洞里冒出的地鼠。\n- 数字棒球: 猜测3位数字的逻辑游戏。\n- 方块粉碎: 在预填初始方块的棋盘上完成行，清除所有初始方块的游戏。\n\n[逃脱游戏]\n- 迷宫: 找到出口逃离迷宫。\n- 箭头迷宫: 点击箭头将它们全部移除的益智游戏。\n- 停车场逃脱: 点击被堵住的汽车，将它们从停车场逃脱。\n- 十字路口逃脱: 根据箭头方向引导车辆通过交叉口逃脱。\n\n[数独]\n在9x9格子中填入1-9数字，不能重复。\n- 经典: 基本数独。每行、每列、每个3x3宫格内数字不能相同。\n- 武士: 5个数独重叠的大型拼图。\n- 杀手: 虚线区域内数字之和必须等于指定数字。\n- 数字和: 相邻格子的和作为提示。\n\n[传统游戏]\n- 掷柶游戏: 投掷木棒，根据结果(道/盖/葛/柶/模)移动棋子，先出者获胜。\n\n所有游戏均可离线免费游玩。',
+      'aboutContent': '一款包含多种游戏的免费游戏合集应用。\n\n[围棋]\n拥有约4000年历史的策略棋盘游戏。黑白双方交替落子，目标是占领更多领地。\n- AI对弈、双人对弈、死活题\n\n[象棋]\n韩国传统策略棋盘游戏。移动16个棋子，目标是将死对方的王。\n- AI对弈、双人对弈\n\n[纸牌游戏]\n- Mighty: 5人墩牌游戏，分为执政党和在野党进行得分竞争。\n- 红心大战: 避开红心和黑桃Q，争取最低分的游戏。\n- Hula: 组成相同数字或连续数字的组合，先出完手牌者获胜。\n- UNO: 出相同数字或花色的牌，先出完手牌者获胜。\n- 高低: 猜测下一张牌是高还是低的游戏。\n- 七张扑克: 用7张牌组成牌型进行比拼。\n\n[棋盘游戏]\n- 五子棋: 先连成5子者获胜。\n- 黑白棋: 翻转对方棋子，占据更多棋盘。\n- 俄罗斯方块: 堆叠下落的方块，完成一行即可消除。\n- 扫雷: 根据数字提示推理地雷位置。\n- 纸牌接龙: 按规则整理纸牌的单人游戏。\n- 泡泡: 将3个以上相同颜色的泡泡连在一起消除。\n- 沙画卡车: 把画中的彩色沙子装进同色车辆直到清空。\n- 打地鼠: 快速敲打从洞里冒出的地鼠。\n- 数字棒球: 猜测3位数字的逻辑游戏。\n- 方块粉碎: 在预填初始方块的棋盘上完成行，清除所有初始方块的游戏。\n\n[逃脱游戏]\n- 迷宫: 找到出口逃离迷宫。\n- 箭头迷宫: 点击箭头将它们全部移除的益智游戏。\n- 停车场逃脱: 点击被堵住的汽车，将它们从停车场逃脱。\n- 十字路口逃脱: 根据箭头方向引导车辆通过交叉口逃脱。\n\n[数独]\n在9x9格子中填入1-9数字，不能重复。\n- 经典: 基本数独。每行、每列、每个3x3宫格内数字不能相同。\n- 武士: 5个数独重叠的大型拼图。\n- 杀手: 虚线区域内数字之和必须等于指定数字。\n- 数字和: 相邻格子的和作为提示。\n\n[传统游戏]\n- 掷柶游戏: 投掷木棒，根据结果(道/盖/葛/柶/模)移动棋子，先出者获胜。\n\n所有游戏均可离线免费游玩。',
       'helpTitle': '游戏方法',
       'helpRules': '基本规则',
       'helpRulesContent': '• 黑棋先行\n• 在空的交叉点上落子\n• 完全包围对方的棋子可以提子\n• 占领更多领地者获胜\n• 白棋有6.5目的贴目',
@@ -7508,6 +7517,7 @@ class _HelpPageState extends State<HelpPage> {
           {'key': 'bubble', 'icon': Icons.bubble_chart},
           {'key': 'whackamole', 'icon': Icons.pest_control},
           {'key': 'baseball', 'icon': Icons.sports_baseball},
+          {'key': 'sandart', 'icon': Icons.local_shipping},
         ],
       },
       {
@@ -7641,6 +7651,11 @@ class _HelpPageState extends State<HelpPage> {
       case 'bubble':
         Navigator.push(context, MaterialPageRoute(
           builder: (context) => const BubbleScreen(),
+        ));
+        break;
+      case 'sandart':
+        Navigator.push(context, MaterialPageRoute(
+          builder: (context) => const SandArtScreen(),
         ));
         break;
       case 'whackamole':
