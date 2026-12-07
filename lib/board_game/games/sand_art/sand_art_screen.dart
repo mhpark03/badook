@@ -1288,18 +1288,23 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
             while (v.pourTimer <= 0 && v.remaining > 0) {
               final c = _pickUnderTruck(v);
               if (c >= 0) {
-                final grainColor = board.cols[c].last; // 날아가는 모래는 그림 색 그대로
-                board.take(c);
-                colOff[c] += 1;
-                taken++;
-                v.remaining--;
-                // 날아가는 모래 효과는 일정 개수까지만 (모래가 많아도 가볍게)
-                if (grains.length < 260) {
-                  v.inFlight++;
-                  final pr = _pixRect(gh - 1, c);
-                  grains.add(_Grain(grainColor, pr.center, v, _rng.nextDouble() - 0.5));
+                // 맨 아래 모래와 바로 위 모래가 같은 색이면 두 알을 한 번에 실음 (빨리 채워짐)
+                for (int k = 0; k < 2 && v.remaining > 0; k++) {
+                  final col = board.cols[c];
+                  if (col.isEmpty || groupOf[col.last] != v.color) break;
+                  final grainColor = col.last; // 날아가는 모래는 그림 색 그대로
+                  board.take(c);
+                  colOff[c] += 1;
+                  taken++;
+                  v.remaining--;
+                  // 날아가는 모래 효과는 일정 개수까지만 (모래가 많아도 가볍게)
+                  if (grains.length < 260) {
+                    v.inFlight++;
+                    final pr = _pixRect(gh - 1 - k, c);
+                    grains.add(_Grain(grainColor, pr.center, v, _rng.nextDouble() - 0.5));
+                  }
                 }
-                v.pourTimer += 1.0 / carCap; // 아래에 실을 모래가 계속 있으면 약 1초에 가득
+                v.pourTimer += 1.0 / carCap; // 아래에 실을 모래가 계속 있으면 약 0.5~1초에 가득
                 changed = true;
               } else {
                 v.pourTimer = 0; // 지금 위치엔 실을 모래가 없음 - 이동하면서 다시 확인
