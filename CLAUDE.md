@@ -89,7 +89,8 @@ Game data (levels) is served separately from https://api-games.kaion.kr. The old
 - Game data backend: https://api-games.kaion.kr — S3 `api-games-kaion-kr-903826983562` + CloudFront `E2IL6PXX2U7CE4` (CORS 허용)
   - 모래 아트 레벨: `/sand_art/v1/levels.json` (앱·웹이 먼저 읽고, 실패하면 `assets/sand_art/levels.json`)
 - Deploy role: `github-actions-games-role` (GitHub OIDC, repo mhpark03/badook)
-- 이전 Firebase(`baduk-game-app.web.app`, `firebase.json`)는 더 이상 배포하지 않음
+- 이전 Firebase(`baduk-game-app.web.app`, `.firebaseapp.com`)는 모든 주소를 https://games.kaion.kr 로 301 이동
+  (`firebase.json` + `firebase_redirect/`, 바꿀 때만 `firebase deploy --only hosting` 직접 실행)
 
 ## Key Patterns
 
