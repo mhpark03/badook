@@ -33,11 +33,14 @@ const List<Color> _palette = [
 
 const int _lotCols = 12;
 const double _cellPx = 26; // 주차장 한 칸 크기 (트럭이 잘 보이고 누르기 편한 크기)
-const int _minLotRows = 9, _maxLotRows = 14;
+/// 주차장 세로 칸 수 (모든 기기 같음 - 미리 만들어 둔 트럭 배치를 그대로 쓰기 위해, 화면이 작으면 칸 크기를 줄임)
+const int _fixedLotRows = 10;
 
 /// 주차장 세로 칸 수: 화면 높이에 맞춰 레벨 시작 때 정함 (9~14)
 int _lotRows = 12;
 const int _baseSlots = 5;
+/// 트럭 색이 이만큼 이상인 레벨은 대기칸을 하나 더 주고 시작 (색이 많으면 같은 색 트럭이 적어 대기칸이 빨리 참)
+const int _manyColors = 9;
 const int _maxSlots = 10;
 const double _lapSeconds = 4.0; // 트럭이 도로를 한 바퀴 도는 시간
 /// 주차장에 여유 있게 들어가는 최대 차량 수 (칸 수의 약 28%, 최대 40): 12x9 → 30대, 12x12 이상 → 40대
@@ -61,8 +64,10 @@ class _ArtLevel {
   final String data;
   final bool full; // true: 이미 그림 전체를 쓰는 8비트 그림 (웹툰 컷) → 자르지 않고 칸 수만 줄임
   final int outline; // 외곽선 색 번호 (-1: 없음) - 칸을 줄일 때 외곽선 모래를 우선해 선이 끊기지 않게
+  /// 미리 만들어 검사해 둔 트럭 배치: 그림 가로 칸 수 → 배치 목록 (배치 = 트럭마다 [x, y, len, dir, size, color, capacity])
+  final Map<int, List<List<List<int>>>> layouts;
   _ArtLevel(this.title, this.artist, this.w, this.h, this.palette, this.groups, this.truckColors, this.data,
-      this.full, this.outline);
+      this.full, this.outline, this.layouts);
 
   static Color _hex(Object c) => Color(0xFF000000 | int.parse(c as String, radix: 16));
 
@@ -82,6 +87,12 @@ class _ArtLevel {
             e['data'] as String,
             e['view'] == 'full',
             (e['outline'] as int?) ?? -1,
+            {
+              for (final MapEntry(:key, :value) in ((e['layouts'] as Map?) ?? const {}).entries)
+                int.parse(key as String): [
+                  for (final l in value as List) [for (final t in l as List) [for (final x in t as List) x as int]]
+                ]
+            },
           )
       ];
 }
@@ -676,38 +687,19 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       };
 
   /// 웹툰 컷 레벨의 가로 칸 수 (레벨 기준): 5레벨마다 5칸씩 촘촘하게 (1~5: 80칸 … 81~: 160칸)
-  /// 실제로는 [_webtoonWidthHere] 로 기기 화면의 최소 모래 크기(실제 픽셀 4개)까지만 줄임
   /// (tools/sand_art/build_webtoon.py 의 tier_w 와 동일)
   static int _webtoonWidth(int level) => min(80 + (level - 1) ~/ 5 * 5, 160);
 
-  /// 모래 한 칸의 최소 크기 (화면의 실제 픽셀 수): 레벨이 올라 칸이 작아져도 이보다 작아지지 않게
-  /// (아이폰처럼 배율 3인 화면은 1.33pt, PC 모니터(배율 1)는 4pt)
-  static const int _minSandPx = 4;
   double _dpr = 1.0; // 기기 배율 (논리 크기 1 = 실제 픽셀 몇 개)
-  double _rawCanvasW = 0; // 픽셀 맞춤 전 그림판 가로 (논리 크기)
 
-  /// 이 기기 화면에서의 웹툰 컷 가로 칸 수: 레벨 진행 칸 수와 저장된 칸 수 안에서,
-  /// 모래 한 칸이 정수 개의 실제 픽셀(최소 [_minSandPx]개)이 되는 가장 많은 칸 수
-  int _webtoonWidthHere(int level, int dataW) {
-    final want = min(_webtoonWidth(level), dataW);
-    if (_layoutSize == null) return max(16, want);
-    _computeLayout(_layoutSize!.width, _layoutSize!.height); // 지금 그림(gw×gh) 비율의 그림판 크기
-    final px = (_rawCanvasW * _dpr).floor();
-    if (px <= 0) return max(16, want);
-    // 모래 한 칸의 실제 픽셀 수: 레벨 칸 수를 그대로 쓰고 그림판을 조금(7% 이내) 줄이거나,
-    // 그림판을 거의 그대로 두고 칸 수를 조금 줄임
-    final kf = px ~/ want;
-    if (kf >= _minSandPx && want * kf >= px * 0.93) return max(16, want);
-    final k = max(_minSandPx, (px / want).ceil());
-    return max(16, min(want, px ~/ k));
-  }
+  /// 웹툰 컷 가로 칸 수: 레벨 칸 수 그대로 (모든 기기 같음 - 미리 만들어 둔 트럭 배치를 그대로 쓰기 위해)
+  int _webtoonWidthHere(int level, int dataW) => max(16, min(_webtoonWidth(level), dataW));
 
   /// 그림판 크기를 모래 한 칸이 정수 개의 실제 픽셀이 되도록 살짝 줄임 (칸마다 크기가 달라 울퉁불퉁해 보이지 않게)
   (double, double) _snapCanvas(double cw, double ch) {
-    _rawCanvasW = cw;
     if (gw <= 0 || gh <= 0) return (cw, ch);
     final k = (cw * _dpr / gw).floor();
-    if (k < 1) return (cw, ch);
+    if (k < 1 || k * gw / _dpr < cw * 0.93) return (cw, ch); // 많이 줄어들면 맞추지 않음
     final nw = k * gw / _dpr;
     return (nw, nw * gh / gw);
   }
@@ -826,8 +818,15 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     return true;
   }
 
+  /// 레벨 데이터에 미리 만든 트럭 배치가 있으면 생성 대신 그중 하나를 씀
+  List<List<int>>? _prebuilt;
+
+  /// true 이면 트럭 배치를 만들지 않음 (미리 만들기 도구가 그림만 준비할 때)
+  bool genOff = false;
+
   void _startLevel([int artShift = 0]) {
-    if (fitRows > 0) _lotRows = fitRows;
+    _lotRows = _fixedLotRows;
+    _prebuilt = null;
     if (artLevels.isNotEmpty) {
       // 명화 레벨 (레벨 수를 넘으면 처음부터 반복)
       final art = artLevels[(level - 1 + artShift) % artLevels.length];
@@ -843,6 +842,8 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         // 웹툰 컷: 인물 중심으로 이미 잘린 그림 → 5레벨마다 칸 수를 늘림 (굵은 픽셀 → 점점 촘촘)
         final f = gw / _webtoonWidthHere(level, gw);
         if (f > 1) _coarsen(f, art.outline);
+        final pre = art.layouts[gw];
+        if (pre != null && pre.isNotEmpty) _prebuilt = pre[_rng.nextInt(pre.length)];
       } else {
         final (crop, f) = _viewFor(level);
         _focusCrop(crop);
@@ -872,23 +873,24 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     smallCap = max(10, (carCap * 0.8 / 10).round() * 10);
     busCap = (carCap * 1.5 / 10).round() * 10;
 
-    // 그림 색이 많아도(웹툰 24색) 트럭은 계열 단위 → 계열 수로 트럭 수를 정함
     List<_Vehicle>? result;
-    for (int stage = 0; result == null; stage++) {
+    if (_prebuilt != null) {
+      // 미리 만들어 검사해 둔 배치 (도구: tools/sand_art/build_webtoon.py → 트럭 배치 미리 만들기)
+      result = [
+        for (final t in _prebuilt!)
+          _Vehicle(t[0], t[1], t[2], t[3], t[4])
+            ..color = t[5]
+            ..capacity = t[6]
+            ..remaining = t[6]
+      ];
+    }
+    for (int stage = 0; result == null && !genOff; stage++) {
       final nGroups = {for (final row in target) for (final c in row) groupOf[c]}.length;
-      final targetCount = (gw * gh / (carCap * 1.02)).ceil() + nGroups + 2;
-      for (int attempt = 0; attempt < 40 && result == null; attempt++) {
-        final layout = _genLayout(targetCount);
-        // 대기칸 5칸 기준으로 생성 (아래 무작위 검증 플레이도 5칸 기준이라 여유칸 시도는 시간만 낭비했음)
-        result = _assignColors(layout, _baseSlots);
-        // 실제 게임처럼 매번 다른 열에서 실어도 끝까지 풀리는지 3번 더 확인
-        if (result != null && !_verifyPlay(result, 3)) result = null;
-        // 실제 도로 규칙(이동·트럭 아래에서만 싣기·입구 양보)으로 끝까지 풀리는지 가상으로 돌려봄
-        if (result != null && canvasRect.width > 0 && !_verifyRoad(result)) result = null;
-      }
+      result = _generateOnce(40);
       // 안 되면 가장 비슷한 두 트럭 색 계열을 합쳐 다시 (그림은 그대로, 트럭 색만 줄어 쉬워짐)
       if (result == null && (nGroups <= 3 || !_mergeClosestGroups())) break;
     }
+    if (genOff) result ??= [];
     if (result == null && artLevels.isNotEmpty && artShift < artLevels.length - 1) {
       // 그래도 안 되면 다음 그림으로 대체 (빈 레벨 방지)
       _startLevel(artShift + 1);
@@ -900,11 +902,29 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     totalGrains = gw * gh;
     taken = 0;
     grains = [];
-    slotCount = _baseSlots;
+    slotCount = _startSlots;
     slots = List.filled(_maxSlots, null);
     ended = false;
     ready = true;
     if (mounted) setState(() {});
+  }
+
+  /// 트럭 배치를 [attempts]번까지 만들어 보고, 끝까지 풀리는 것이 나오면 반환 (없으면 null)
+  List<_Vehicle>? _generateOnce(int attempts) {
+    // 그림 색이 많아도(웹툰 24색) 트럭은 계열 단위 → 계열 수로 트럭 수를 정함
+    final nGroups = {for (final row in target) for (final c in row) groupOf[c]}.length;
+    final targetCount = (gw * gh / (carCap * 1.02)).ceil() + nGroups + 2;
+    for (int attempt = 0; attempt < attempts; attempt++) {
+      final layout = _genLayout(targetCount);
+      // 대기칸 5칸 기준으로 생성 (아래 무작위 검증 플레이도 5칸 기준이라 여유칸 시도는 시간만 낭비했음)
+      var result = _assignColors(layout, _baseSlots);
+      // 실제 게임처럼 매번 다른 열에서 실어도 끝까지 풀리는지 3번 더 확인
+      if (result != null && !_verifyPlay(result, 3)) result = null;
+      // 실제 도로 규칙(이동·트럭 아래에서만 싣기·입구 양보)으로 끝까지 풀리는지 가상으로 돌려봄
+      if (result != null && canvasRect.width > 0 && !_verifyRoad(result)) result = null;
+      if (result != null) return result;
+    }
+    return null;
   }
 
   /// 배치 순서대로: 각 차량의 경로는 앞서 배치된 차량과 겹치지 않음
@@ -1097,6 +1117,10 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
   }
 
   // ─── 입력 ─────────────────────────────────────────────
+  /// 레벨 시작 대기칸 수: 그림에 쓰인 트럭 색이 [_manyColors]개 이상이면 1칸 더
+  int get _startSlots =>
+      {for (final row in target) for (final c in row) groupOf[c]}.length >= _manyColors ? _baseSlots + 1 : _baseSlots;
+
   int get _reservedSlots => slots.take(slotCount).where((s) => s != null).length;
   int _dispatchCounter = 0;
 
@@ -1790,10 +1814,9 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     contentW = min(w, 520.0);
     final roadH = max(48.0, min(h * 0.085, 56.0)); // 주차장 크기 트럭 + 채운 비율 글자가 들어가도록
     final fixed = top + gapRoad + roadH + gapLot + pad;
-    // 1) 이 화면에 맞는 세로 칸 수 (그림판에 최소 48% 높이를 남김)
+    // 1) 주차장 세로 칸 수는 모든 기기 같음 (_fixedLotRows), 칸 크기로 화면에 맞춤 (그림판에 화면 높이 45% 이상)
     final cellW = min(_cellPx, (contentW - 16) / _lotCols);
-    final lotAvail = h - fixed - h * 0.48;
-    final rows = (lotAvail / cellW).floor().clamp(_minLotRows, _maxLotRows);
+    final rows = _fixedLotRows;
     final prev = fitRows;
     fitRows = rows;
     if (pendingStart && prev == 0) {
@@ -1821,7 +1844,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     const pad = 8.0, gapRoad = 12.0, counterH = 34.0, gapMid = 20.0;
     // 1) 주차장: 세로 칸 수는 기본 칸 크기로 정하고, 칸은 화면 높이에 맞춰 크게 (최대 48px, 폭은 화면의 42% 이내)
     final cellW = min(48.0, (w * 0.42) / _lotCols);
-    final rows = ((h - counterH - pad * 2) / min(_cellPx, cellW)).floor().clamp(_minLotRows, _maxLotRows);
+    final rows = _fixedLotRows;
     final prev = fitRows;
     fitRows = rows;
     if (pendingStart && prev == 0) {
