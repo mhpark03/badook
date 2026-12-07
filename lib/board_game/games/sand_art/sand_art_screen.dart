@@ -1780,14 +1780,20 @@ class _Painter extends CustomPainter {
         text: '${(load * 100).floor()}%',
         style: const TextStyle(
           color: Colors.white,
-          fontSize: 11,
+          fontSize: 12,
           fontWeight: FontWeight.w900,
-          shadows: [Shadow(color: Colors.black87, blurRadius: 3)],
+          height: 1.0,
         ),
       ),
       textDirection: ui.TextDirection.ltr,
     )..layout();
-    tp.paint(canvas, c + Offset(-tp.width / 2, s.roadCell * 0.38));
+    // 도로 차선(흰 점선) 위에서도 잘 보이도록 어두운 둥근 배경 위에 표시
+    final pos = c + Offset(-tp.width / 2, s.roadCell * 0.42);
+    canvas.drawRRect(
+        RRect.fromRectAndRadius(
+            Rect.fromLTWH(pos.dx - 4, pos.dy - 2, tp.width + 8, tp.height + 4), const Radius.circular(6)),
+        Paint()..color = const Color(0xDD3A3A44));
+    tp.paint(canvas, pos);
   }
 
 
@@ -1795,7 +1801,7 @@ class _Painter extends CustomPainter {
   /// 앞 범퍼 · 캡(앞유리) · 짐칸 · 바퀴 · 테두리 있는 큰 화살표.
   /// len 2 = 중형 트럭, 3 = 대형 트럭. [lenScale]: 대각선 트럭은 √2배 길게.
   void _drawVehicle(Canvas canvas, Offset c, double angle, int len, int color, double cellSz, double alpha,
-      {double load = 0, double lenScale = 1, bool small = false}) {
+      {double load = -1, double lenScale = 1, bool small = false}) {
     // 대각선 트럭은 자기 칸 안에만 그려지도록 (끝이 옆 대각선 칸으로 튀어나가 다른 트럭과 겹치지 않게):
     // 가로세로 길이 = len칸 - 0.28,  대각선 길이 = 가로세로 길이 × 1.05
     final dt = ((lenScale - 1) / (sqrt2 - 1)).clamp(0.0, 1.0); // 0 = 가로세로, 1 = 대각선
@@ -1857,13 +1863,6 @@ class _Painter extends CustomPainter {
     canvas.drawRRect(boxR, bodyPaint(box, shade));
     final lid = box.deflate(w * 0.09);
     canvas.drawRRect(RRect.fromRectAndRadius(lid, Radius.circular(rr * 0.7)), bodyPaint(lid, base));
-    // 실은 모래 (대기칸에서 뒤쪽부터 차오름)
-    if (load > 0) {
-      final lh = lid.height * load.clamp(0.0, 1.0);
-      canvas.drawRRect(
-          RRect.fromRectAndRadius(Rect.fromLTRB(lid.left, lid.bottom - lh, lid.right, lid.bottom), Radius.circular(rr * 0.7)),
-          Paint()..color = al(Color.lerp(base, Colors.black, 0.2)!));
-    }
     canvas.drawRRect(boxR, stroke);
 
     // 앞 범퍼 (회색)
@@ -1919,6 +1918,15 @@ class _Painter extends CustomPainter {
       ..lineTo(cx - a * 0.95, cy - a * 0.15)
       ..close();
     canvas.drawPath(arrow, Paint()..color = al(Colors.white));
+    if (load >= 0) {
+      // 진행 바: 흰 화살표가 꼬리부터 머리 쪽으로 진한 트럭 색으로 차오름
+      final ab = arrow.getBounds();
+      canvas.save();
+      canvas.clipPath(arrow);
+      canvas.drawRect(Rect.fromLTRB(ab.left, ab.bottom - ab.height * load.clamp(0.0, 1.0), ab.right, ab.bottom),
+          Paint()..color = al(Color.lerp(base, Colors.black, 0.45)!));
+      canvas.restore();
+    }
     canvas.drawPath(
         arrow,
         Paint()
