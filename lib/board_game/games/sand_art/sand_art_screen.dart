@@ -39,8 +39,6 @@ const int _fixedLotRows = 10;
 /// 주차장 세로 칸 수: 화면 높이에 맞춰 레벨 시작 때 정함 (9~14)
 int _lotRows = 12;
 const int _baseSlots = 5;
-/// 트럭 색이 이만큼 이상인 레벨은 대기칸을 하나 더 주고 시작 (색이 많으면 같은 색 트럭이 적어 대기칸이 빨리 참)
-const int _manyColors = 9;
 const int _maxSlots = 10;
 const double _lapSeconds = 4.0; // 트럭이 도로를 한 바퀴 도는 시간
 /// 주차장에 여유 있게 들어가는 최대 차량 수 (칸 수의 약 28%, 최대 40): 12x9 → 30대, 12x12 이상 → 40대
@@ -902,7 +900,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     totalGrains = gw * gh;
     taken = 0;
     grains = [];
-    slotCount = _startSlots;
+    slotCount = _baseSlots;
     slots = List.filled(_maxSlots, null);
     ended = false;
     ready = true;
@@ -1117,10 +1115,6 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
   }
 
   // ─── 입력 ─────────────────────────────────────────────
-  /// 레벨 시작 대기칸 수: 그림에 쓰인 트럭 색이 [_manyColors]개 이상이면 1칸 더
-  int get _startSlots =>
-      {for (final row in target) for (final c in row) groupOf[c]}.length >= _manyColors ? _baseSlots + 1 : _baseSlots;
-
   int get _reservedSlots => slots.take(slotCount).where((s) => s != null).length;
   int _dispatchCounter = 0;
 
