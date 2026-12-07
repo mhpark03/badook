@@ -59,8 +59,9 @@ class _ArtLevel {
   final List<Color> truckColors; // 트럭 색 계열
   final String data;
   final bool full; // true: 이미 그림 전체를 쓰는 8비트 그림 (웹툰 컷) → 자르지 않고 칸 수만 줄임
+  final int outline; // 외곽선 색 번호 (-1: 없음) - 칸을 줄일 때 외곽선 모래를 우선해 선이 끊기지 않게
   _ArtLevel(this.title, this.artist, this.w, this.h, this.palette, this.groups, this.truckColors, this.data,
-      this.full);
+      this.full, this.outline);
 
   static Color _hex(Object c) => Color(0xFF000000 | int.parse(c as String, radix: 16));
 
@@ -79,6 +80,7 @@ class _ArtLevel {
             [for (final c in (e['truckColors'] ?? e['palette']) as List) _hex(c)],
             e['data'] as String,
             e['view'] == 'full',
+            (e['outline'] as int?) ?? -1,
           )
       ];
 }
@@ -664,8 +666,10 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
   }
 
   /// 약 [f]×[f] 칸(소수 가능)을 가장 많이 나온 색 하나로 합쳐 그림을 작게 만듦
-  void _coarsen(double f) {
+  /// [outline] 색이 블록의 일정 비율 이상이면 그 색으로 (가는 외곽선이 끊기지 않게, build_webtoon.py 의 outline_threshold 와 같음)
+  void _coarsen(double f, [int outline = -1]) {
     final nw = max(1, (gw / f).floor()), nh = max(1, (gh / f).floor());
+    final lineTh = nw >= 120 ? 0.25 : 0.4;
     final sx = gw / nw, sy = gh / nh;
     final cnt = List.filled(palette.length, 0);
     target = List.generate(nh, (r) => List.generate(nw, (c) {
@@ -679,6 +683,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
               if (++cnt[v] > cnt[best]) best = v;
             }
           }
+          if (outline >= 0 && cnt[outline] >= lineTh * (y1 - y0) * (x1 - x0)) return outline;
           return best;
         }));
     gw = nw;
@@ -738,7 +743,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       if (art.full) {
         // 웹툰 컷: 인물 중심으로 이미 잘린 그림 → 5레벨마다 칸 수를 늘림 (굵은 픽셀 → 점점 촘촘)
         final f = gw / _webtoonWidthHere(level, gw);
-        if (f > 1) _coarsen(f);
+        if (f > 1) _coarsen(f, art.outline);
       } else {
         final (crop, f) = _viewFor(level);
         _focusCrop(crop);
