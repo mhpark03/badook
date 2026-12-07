@@ -581,8 +581,9 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         _ => (1.0, 1.0),
       };
 
-  /// 웹툰 컷 레벨의 가로 칸 수 (tools/sand_art/build_webtoon.py 의 TIER_W 와 동일)
-  static int _webtoonWidth(int level) => const [48, 60, 80, 96][min((level - 1) ~/ 30, 3)];
+  /// 웹툰 컷 레벨의 가로 칸 수: 5레벨마다 4칸씩 촘촘하게 (1~5: 48칸 … 91~: 120칸)
+  /// (tools/sand_art/build_webtoon.py 의 tier_w 와 동일)
+  static int _webtoonWidth(int level) => min(48 + (level - 1) ~/ 5 * 4, 120);
 
   /// 그림에서 가로세로 [c] 비율 크기의 창을, 눈에 띄는 부분(그림에 드문 색, 바탕색이 아닌 곳)이 가장 많은 곳으로 잘라냄.
   /// 가운데에 가까운 곳을 조금 더 선호.
@@ -672,7 +673,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       target = List.generate(gh, (r) => List.generate(gw, (c) => art.data.codeUnitAt(r * gw + c) - 48));
       // 낮은 레벨은 주인공 부분만 잘라 모래 수를 줄이고, 30레벨마다 더 넓게·잘게
       if (art.full) {
-        // 웹툰 컷: 인물 중심으로 이미 잘린 그림 → 레벨 구간마다 48 / 60 / 80 / 96칸 (굵은 픽셀 → 점점 촘촘)
+        // 웹툰 컷: 인물 중심으로 이미 잘린 그림 → 5레벨마다 칸 수를 늘림 (굵은 픽셀 → 점점 촘촘)
         final f = gw / _webtoonWidth(level);
         if (f > 1) _coarsen(f);
       } else {
