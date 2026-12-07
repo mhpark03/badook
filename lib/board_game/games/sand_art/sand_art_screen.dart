@@ -611,9 +611,9 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         _ => (1.0, 1.0),
       };
 
-  /// 웹툰 컷 레벨의 가로 칸 수: 5레벨마다 4칸씩 촘촘하게 (1~5: 48칸 … 91~: 120칸)
+  /// 웹툰 컷 레벨의 가로 칸 수: 5레벨마다 5칸씩 촘촘하게 (1~5: 64칸 … 96~: 159칸, 최대 160칸)
   /// (tools/sand_art/build_webtoon.py 의 tier_w 와 동일)
-  static int _webtoonWidth(int level) => min(48 + (level - 1) ~/ 5 * 4, 120);
+  static int _webtoonWidth(int level) => min(64 + (level - 1) ~/ 5 * 5, 160);
 
   /// 그림에서 가로세로 [c] 비율 크기의 창을, 눈에 띄는 부분(그림에 드문 색, 바탕색이 아닌 곳)이 가장 많은 곳으로 잘라냄.
   /// 가운데에 가까운 곳을 조금 더 선호.
