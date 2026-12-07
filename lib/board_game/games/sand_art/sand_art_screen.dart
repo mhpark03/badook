@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart' show rootBundle;
 import 'dart:ui' as ui;
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:http/http.dart' as http;
 import '../../l10n/board_game_strings.dart';
 import '../../../services/web_ad_helper.dart';
 
@@ -586,15 +587,25 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     if (mounted) setState(() {});
   }
 
+  /// 게임 데이터 서버의 레벨 데이터 (형식이 바뀌면 v2 처럼 경로를 올려 예전 앱이 계속 v1 을 읽게 함)
+  static const String _levelsUrl = 'https://api-games.kaion.kr/sand_art/v1/levels.json';
+
   Future<void> _loadLevel() async {
     try {
       final p = await SharedPreferences.getInstance();
       level = p.getInt(_prefKey) ?? 1;
     } catch (_) {}
+    // 레벨 데이터: 게임 데이터 서버(api-games.kaion.kr)의 최신 데이터 → 실패하면 앱에 든 데이터 → 없으면 기본 도형 그림
     try {
-      artLevels = _ArtLevel.parse(await rootBundle.loadString('assets/sand_art/levels.json'));
-    } catch (_) {
-      artLevels = []; // 없으면 기본 도형 그림 사용
+      final r = await http.get(Uri.parse(_levelsUrl)).timeout(const Duration(seconds: 6));
+      if (r.statusCode == 200) artLevels = _ArtLevel.parse(utf8.decode(r.bodyBytes));
+    } catch (_) {}
+    if (artLevels.isEmpty) {
+      try {
+        artLevels = _ArtLevel.parse(await rootBundle.loadString('assets/sand_art/levels.json'));
+      } catch (_) {
+        artLevels = [];
+      }
     }
     if (fitRows == 0) {
       pendingStart = true; // 화면 크기를 알고 나서 시작 (주차장 크기를 정해야 함)

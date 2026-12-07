@@ -1,0 +1,67 @@
+name: Deploy to AWS (games.kaion.kr)
+
+# 프론트엔드: Flutter 웹 → S3(games-kaion-kr) + CloudFront → https://games.kaion.kr
+# 백엔드(게임 데이터): 레벨 데이터 → S3(api-games-kaion-kr) + CloudFront → https://api-games.kaion.kr
+# AWS 접근은 GitHub OIDC 로 IAM 역할(github-actions-games-role)을 받아 씀 (저장소에 키를 두지 않음)
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+# 연달아 푸시하면 이전 배포는 취소하고 마지막 것만 배포
+concurrency:
+  group: aws-games-deploy
+  cancel-in-progress: true
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AWS_REGION: ap-northeast-2
+  AWS_ROLE: arn:aws:iam::903826983562:role/github-actions-games-role
+  WEB_BUCKET: games-kaion-kr-903826983562
+  WEB_DIST: E31RXK8B9U8NUT
+  DATA_BUCKET: api-games-kaion-kr-903826983562
+  DATA_DIST: E2IL6PXX2U7CE4
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ env.AWS_ROLE }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # 백엔드: 게임 데이터 (앱·웹이 https://api-games.kaion.kr/sand_art/v1/levels.json 을 읽음)
+      - name: Upload game data
+        run: |
+          aws s3 cp assets/sand_art/levels.json "s3://$DATA_BUCKET/sand_art/v1/levels.json" \
+            --content-type application/json --cache-control "public, max-age=300"
+          aws cloudfront create-invalidation --distribution-id "$DATA_DIST" --paths "/sand_art/*" > /dev/null
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - run: flutter build web --release
+
+      # 프론트엔드: 파일 이름이 바뀌지 않는 html·js·json·wasm 은 매번 새로 받게, 나머지(그림·글꼴)는 하루 캐시
+      - name: Upload web
+        run: |
+          aws s3 sync build/web "s3://$WEB_BUCKET" --delete \
+            --exclude "*.html" --exclude "*.js" --exclude "*.mjs" --exclude "*.json" --exclude "*.wasm" \
+            --cache-control "public, max-age=86400"
+          aws s3 sync build/web "s3://$WEB_BUCKET" \
+            --exclude "*" --include "*.html" --include "*.js" --include "*.mjs" --include "*.json" --include "*.wasm" \
+            --cache-control "no-cache"
+          aws cloudfront create-invalidation --distribution-id "$WEB_DIST" --paths "/*" > /dev/null

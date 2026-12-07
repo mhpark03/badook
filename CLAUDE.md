@@ -11,8 +11,10 @@ flutter pub get
 # Build for web (primary deployment target)
 flutter build web --release
 
-# Deploy to Firebase Hosting
-firebase deploy --only hosting
+# Deploy: push to main → GitHub Actions (.github/workflows/aws-deploy.yml)
+#   web  → S3 games-kaion-kr-903826983562 + CloudFront → https://games.kaion.kr
+#   data → S3 api-games-kaion-kr-903826983562 + CloudFront → https://api-games.kaion.kr
+#          (assets/sand_art/levels.json → /sand_art/v1/levels.json)
 
 # Run linter
 flutter analyze
@@ -29,7 +31,8 @@ flutter gen-l10n
 
 ## Architecture Overview
 
-This is a multi-game Flutter application targeting web deployment via Firebase Hosting.
+This is a multi-game Flutter application targeting web deployment on AWS (S3 + CloudFront, https://games.kaion.kr).
+Game data (levels) is served separately from https://api-games.kaion.kr. The old Firebase site (baduk-game-app.web.app) is no longer deployed.
 
 ### Entry Point & Navigation
 - `lib/main.dart` - Main entry with `GameModeSelector` widget for game category selection
@@ -81,10 +84,12 @@ This is a multi-game Flutter application targeting web deployment via Firebase H
 - `scaleFactor` pattern for dynamic sizing
 - All screens adapt to web/mobile layouts
 
-## Firebase Configuration
-- Project: `baduk-game-app`
-- Hosting URL: https://baduk-game-app.web.app
-- Config files: `firebase.json`, `.firebaserc`
+## Hosting (AWS)
+- Frontend: https://games.kaion.kr — S3 `games-kaion-kr-903826983562` + CloudFront `E31RXK8B9U8NUT`
+- Game data backend: https://api-games.kaion.kr — S3 `api-games-kaion-kr-903826983562` + CloudFront `E2IL6PXX2U7CE4` (CORS 허용)
+  - 모래 아트 레벨: `/sand_art/v1/levels.json` (앱·웹이 먼저 읽고, 실패하면 `assets/sand_art/levels.json`)
+- Deploy role: `github-actions-games-role` (GitHub OIDC, repo mhpark03/badook)
+- 이전 Firebase(`baduk-game-app.web.app`, `firebase.json`)는 더 이상 배포하지 않음
 
 ## Key Patterns
 
