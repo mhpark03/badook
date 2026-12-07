@@ -278,49 +278,121 @@ class _Vehicle {
   }
 }
 
-/// 열별 모래 더미 + "맨 아래 색 → 열 목록" 색인 (모래가 수천 알이어도 빠르게 고르기 위함)
+/// 열별 모래 더미 + "실을 수 있는 색 → 열 목록" 색인 (모래가 수천 알이어도 빠르게 고르기 위함)
+/// 트럭은 맨 아래 색을 싣고, 맨 아래 [reach]알 안에서 위로 두 번째로 나오는 색도 실을 수 있음
+/// (맨 아래 한 겹에 가려 바로 위 색이 안 내려오는 것 방지)
 class _Board {
   final List<List<int>> cols; // 각 열: 위→아래 순서, 마지막 원소가 맨 아래 모래
   final List<List<int>> byColor; // 트럭 색 계열별: 맨 아래 모래가 그 계열인 열 번호들
-  final List<int> pos; // 열 → byColor 안의 위치
+  final List<List<int>> byColor2; // 트럭 색 계열별: 아래에서 두 번째 색(맨 아래 [reach]알 안)이 그 계열인 열 번호들
+  final List<int> pos, pos2; // 열 → byColor / byColor2 안의 위치
+  final List<int> bot, sec; // 열 → 맨 아래 계열 / 두 번째 계열 (-1: 없음)
   final List<int> groupOf; // 그림 색 → 트럭 색 계열
+  final int reach;
 
-  _Board(this.cols, int nGroups, this.groupOf)
+  _Board(this.cols, int nGroups, this.groupOf, [this.reach = 0])
       : byColor = List.generate(nGroups, (_) => <int>[]),
-        pos = List.filled(cols.length, -1) {
+        byColor2 = List.generate(nGroups, (_) => <int>[]),
+        pos = List.filled(cols.length, -1),
+        pos2 = List.filled(cols.length, -1),
+        bot = List.filled(cols.length, -1),
+        sec = List.filled(cols.length, -1) {
     for (int c = 0; c < cols.length; c++) {
-      if (cols[c].isNotEmpty) _add(c, groupOf[cols[c].last]);
+      _refresh(c);
     }
   }
 
   _Board.copy(_Board o)
       : cols = [for (final c in o.cols) List<int>.of(c)],
         byColor = [for (final l in o.byColor) List<int>.of(l)],
+        byColor2 = [for (final l in o.byColor2) List<int>.of(l)],
         pos = List<int>.of(o.pos),
-        groupOf = o.groupOf;
+        pos2 = List<int>.of(o.pos2),
+        bot = List<int>.of(o.bot),
+        sec = List<int>.of(o.sec),
+        groupOf = o.groupOf,
+        reach = o.reach;
 
-  void _add(int c, int color) {
-    pos[c] = byColor[color].length;
-    byColor[color].add(c);
+  static void _addTo(List<List<int>> by, List<int> ps, int c, int color) {
+    ps[c] = by[color].length;
+    by[color].add(c);
   }
 
-  void _remove(int c, int color) {
-    final l = byColor[color];
-    final i = pos[c];
+  static void _removeFrom(List<List<int>> by, List<int> ps, int c, int color) {
+    final l = by[color];
+    final i = ps[c];
     final last = l.removeLast();
     if (last != c) {
       l[i] = last;
-      pos[last] = i;
+      ps[last] = i;
     }
-    pos[c] = -1;
+    ps[c] = -1;
   }
 
-  bool has(int color) => byColor[color].isNotEmpty;
+  /// 아래에서 두 번째 색 덩어리의 맨 아래 알 위치 (맨 아래 [reach]알 안에 있을 때만, 없으면 -1)
+  int _secondIndex(int c) {
+    final col = cols[c];
+    if (reach < 2 || col.length < 2) return -1;
+    final b = groupOf[col.last];
+    final stop = max(0, col.length - reach);
+    for (int i = col.length - 2; i >= stop; i--) {
+      if (groupOf[col[i]] != b) return i;
+    }
+    return -1;
+  }
 
-  /// 맨 아래가 [color]인 열 하나를 무작위로 (없으면 -1)
+  /// [c]열의 맨 아래·두 번째 색을 다시 계산해 색인에 반영
+  void _refresh(int c) {
+    final col = cols[c];
+    final nb = col.isEmpty ? -1 : groupOf[col.last];
+    final si = _secondIndex(c);
+    final ns = si < 0 ? -1 : groupOf[col[si]];
+    if (nb != bot[c]) {
+      if (bot[c] >= 0) _removeFrom(byColor, pos, c, bot[c]);
+      if (nb >= 0) _addTo(byColor, pos, c, nb);
+      bot[c] = nb;
+    }
+    if (ns != sec[c]) {
+      if (sec[c] >= 0) _removeFrom(byColor2, pos2, c, sec[c]);
+      if (ns >= 0) _addTo(byColor2, pos2, c, ns);
+      sec[c] = ns;
+    }
+  }
+
+  bool has(int color) => byColor[color].isNotEmpty || byColor2[color].isNotEmpty;
+
+  /// [color]를 실을 수 있는 열 수 (맨 아래 + 두 번째)
+  int reachable(int color) => byColor[color].length + byColor2[color].length;
+
+  /// [color]를 실을 수 있는 열 하나를 무작위로 - 맨 아래가 그 색인 열 먼저 (없으면 -1)
   int pick(int color, Random rng) {
-    final l = byColor[color];
+    final l = byColor[color].isNotEmpty ? byColor[color] : byColor2[color];
     return l.isEmpty ? -1 : l[rng.nextInt(l.length)];
+  }
+
+  /// [c]열에서 [color] 모래를 실을 수 있으면 그 알의 아래에서 높이(0 = 맨 아래), 없으면 -1
+  int heightFor(int c, int color) {
+    final col = cols[c];
+    if (col.isEmpty) return -1;
+    if (groupOf[col.last] == color) return 0;
+    final si = _secondIndex(c);
+    return si >= 0 && groupOf[col[si]] == color ? col.length - 1 - si : -1;
+  }
+
+  /// [c]열에서 [color] 모래 한 알 빼기 (맨 아래, 아니면 두 번째 색). 뺀 알의 그림 색 (-1: 없음)
+  int takeFor(int c, int color) {
+    final h = heightFor(c, color);
+    if (h < 0) return -1;
+    final col = cols[c];
+    final g = col.removeAt(col.length - 1 - h); // 위 모래가 한 칸 내려옴
+    if (col.isNotEmpty) {
+      _refresh(c);
+    } else {
+      _refresh(c);
+      _collapseInto(c);
+    }
+    version++;
+    return g;
   }
 
   int version = 0; // 모래가 빠질 때마다 증가 (화면용 모래 더미 다시 계산)
@@ -328,14 +400,9 @@ class _Board {
   /// [c]열 맨 아래 모래 한 알 빼기 (위 모래가 한 칸 내려옴).
   /// 열이 완전히 비면 양옆 모래가 실제로 무너져 들어와 구멍을 메움 (수직 절벽 방지, 실을 수도 있음)
   void take(int c) {
-    final col = cols[c];
-    final color = col.removeLast();
-    _remove(c, groupOf[color]);
-    if (col.isNotEmpty) {
-      _add(c, groupOf[col.last]);
-    } else {
-      _collapseInto(c);
-    }
+    cols[c].removeLast();
+    _refresh(c);
+    if (cols[c].isEmpty) _collapseInto(c);
     version++;
   }
 
@@ -368,9 +435,9 @@ class _Board {
     if (k <= 0) return;
     final block = cols[from].sublist(0, k);
     cols[from].removeRange(0, k);
-    final wasEmpty = cols[to].isEmpty;
     cols[to].insertAll(0, block);
-    if (wasEmpty) _add(to, groupOf[cols[to].last]); // 빈 열에 떨어진 모래가 새 맨 아래
+    _refresh(from); // 짧은 열은 위 모래가 두 번째 색 범위에 들어올 수 있음
+    _refresh(to);
   }
 
   /// 화면에 보일 모래 더미: 게임 규칙(어느 열에서 실리는지)은 그대로 두고,
@@ -596,21 +663,40 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       };
 
   /// 웹툰 컷 레벨의 가로 칸 수 (레벨 기준): 5레벨마다 5칸씩 촘촘하게 (1~5: 80칸 … 81~: 160칸)
-  /// 실제로는 [_webtoonWidthHere] 로 기기 화면의 최소 모래 크기(2.5dp)까지만 줄임
+  /// 실제로는 [_webtoonWidthHere] 로 기기 화면의 최소 모래 크기(실제 픽셀 4개)까지만 줄임
   /// (tools/sand_art/build_webtoon.py 의 tier_w 와 동일)
   static int _webtoonWidth(int level) => min(80 + (level - 1) ~/ 5 * 5, 160);
 
-  /// 모래 한 칸의 최소 크기 (dp): 레벨이 올라 칸이 작아져도 이 기기에서 이보다 작아지지 않게
-  static const double _minSandDp = 2.5;
+  /// 모래 한 칸의 최소 크기 (화면의 실제 픽셀 수): 레벨이 올라 칸이 작아져도 이보다 작아지지 않게
+  /// (아이폰처럼 배율 3인 화면은 1.33pt, PC 모니터(배율 1)는 4pt)
+  static const int _minSandPx = 4;
+  double _dpr = 1.0; // 기기 배율 (논리 크기 1 = 실제 픽셀 몇 개)
+  double _rawCanvasW = 0; // 픽셀 맞춤 전 그림판 가로 (논리 크기)
 
-  /// 이 기기 화면에서의 웹툰 컷 가로 칸 수: 레벨 진행 칸 수, 최소 모래 크기로 정한 칸 수, 저장된 칸 수 중 가장 작은 값
+  /// 이 기기 화면에서의 웹툰 컷 가로 칸 수: 레벨 진행 칸 수와 저장된 칸 수 안에서,
+  /// 모래 한 칸이 정수 개의 실제 픽셀(최소 [_minSandPx]개)이 되는 가장 많은 칸 수
   int _webtoonWidthHere(int level, int dataW) {
-    int byDevice = dataW;
-    if (_layoutSize != null) {
-      _computeLayout(_layoutSize!.width, _layoutSize!.height); // 지금 그림(gw×gh) 비율의 그림판 크기
-      if (canvasRect.width > 0) byDevice = (canvasRect.width / _minSandDp).floor();
-    }
-    return max(16, min(min(_webtoonWidth(level), byDevice), dataW));
+    final want = min(_webtoonWidth(level), dataW);
+    if (_layoutSize == null) return max(16, want);
+    _computeLayout(_layoutSize!.width, _layoutSize!.height); // 지금 그림(gw×gh) 비율의 그림판 크기
+    final px = (_rawCanvasW * _dpr).floor();
+    if (px <= 0) return max(16, want);
+    // 모래 한 칸의 실제 픽셀 수: 레벨 칸 수를 그대로 쓰고 그림판을 조금(7% 이내) 줄이거나,
+    // 그림판을 거의 그대로 두고 칸 수를 조금 줄임
+    final kf = px ~/ want;
+    if (kf >= _minSandPx && want * kf >= px * 0.93) return max(16, want);
+    final k = max(_minSandPx, (px / want).ceil());
+    return max(16, min(want, px ~/ k));
+  }
+
+  /// 그림판 크기를 모래 한 칸이 정수 개의 실제 픽셀이 되도록 살짝 줄임 (칸마다 크기가 달라 울퉁불퉁해 보이지 않게)
+  (double, double) _snapCanvas(double cw, double ch) {
+    _rawCanvasW = cw;
+    if (gw <= 0 || gh <= 0) return (cw, ch);
+    final k = (cw * _dpr / gw).floor();
+    if (k < 1) return (cw, ch);
+    final nw = k * gw / _dpr;
+    return (nw, nw * gh / gw);
   }
 
   /// 그림에서 가로세로 [c] 비율 크기의 창을, 눈에 띄는 부분(그림에 드문 색, 바탕색이 아닌 곳)이 가장 많은 곳으로 잘라냄.
@@ -837,7 +923,11 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
   }
 
   _Board _initBoard() =>
-      _Board(List.generate(gw, (c) => [for (int r = 0; r < gh; r++) target[r][c]]), truckColors.length, groupOf);
+      _Board(List.generate(gw, (c) => [for (int r = 0; r < gh; r++) target[r][c]]), truckColors.length, groupOf,
+          _secondReach);
+
+  /// 두 번째 색을 실을 수 있는 높이: 맨 아래에서 그림 높이의 1/10 (최소 3알)
+  int get _secondReach => max(3, gh ~/ 10);
 
   int _capOf(_Vehicle v) => v.size == 2 ? busCap : (v.size == 0 ? smallCap : carCap);
 
@@ -854,7 +944,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         if (!seen.add(slotColor[i])) continue; // 같은 색에서 먼저 온 트럭이 아직 덜 참
         final c = sim.pick(slotColor[i], _rng);
         if (c < 0) continue;
-        sim.take(c);
+        sim.takeFor(c, slotColor[i]);
         slotNeed[i]--;
         removed++;
         progress = true;
@@ -891,7 +981,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       // 후보 색: 맨 아래줄에 보이고 아직 배정 안 된 모래가 남은 색
       // 맨 아래줄에 많이 보이는 색 계열 4개까지만 미리 계산 (모래가 많아도 빠르게)
       final cands = [for (final k in count.keys) if (sim.has(k) && assigned[k]! < count[k]!) k]
-        ..sort((a, b) => sim.byColor[b].length.compareTo(sim.byColor[a].length));
+        ..sort((a, b) => sim.reachable(b).compareTo(sim.reachable(a)));
       if (cands.isEmpty) return null;
       if (cands.length > 4) cands.removeRange(4, cands.length);
       // 각 후보를 넣어보고 평가: 대기칸에 남는 차 수(적을수록 좋음), 실린 양(많을수록 좋음)
@@ -1231,12 +1321,17 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     if (cx + half < canvasRect.left || cx - half > canvasRect.right) return -1; // 그림판 밖
     final c0 = max(0, ((cx - half - canvasRect.left) / pw).floor());
     final c1 = min(gw - 1, ((cx + half - canvasRect.left) / pw).floor());
-    final opts = <int>[];
+    final opts = <int>[], opts2 = <int>[]; // 맨 아래가 트럭 색인 열 먼저, 없으면 두 번째 색
     for (int c = c0; c <= c1; c++) {
-      final col = board.cols[c];
-      if (col.isNotEmpty && groupOf[col.last] == v.color) opts.add(c);
+      final h = board.heightFor(c, v.color);
+      if (h == 0) {
+        opts.add(c);
+      } else if (h > 0) {
+        opts2.add(c);
+      }
     }
-    return opts.isEmpty ? -1 : opts[_rng.nextInt(opts.length)];
+    final o = opts.isNotEmpty ? opts : opts2;
+    return o.isEmpty ? -1 : o[_rng.nextInt(o.length)];
   }
 
   Rect _pixRect(int r, int c) {
@@ -1295,17 +1390,16 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
               if (c >= 0) {
                 // 맨 아래 모래와 바로 위 모래가 같은 색이면 두 알을 한 번에 실음 (빨리 채워짐)
                 for (int k = 0; k < 2 && v.remaining > 0; k++) {
-                  final col = board.cols[c];
-                  if (col.isEmpty || groupOf[col.last] != v.color) break;
-                  final grainColor = col.last; // 날아가는 모래는 그림 색 그대로
-                  board.take(c);
+                  final h = board.heightFor(c, v.color);
+                  if (h < 0) break;
+                  final grainColor = board.takeFor(c, v.color); // 날아가는 모래는 그림 색 그대로
                   colOff[c] += 1;
                   taken++;
                   v.remaining--;
                   // 날아가는 모래 효과는 일정 개수까지만 (모래가 많아도 가볍게)
                   if (grains.length < 260) {
                     v.inFlight++;
-                    final pr = _pixRect(gh - 1 - k, c);
+                    final pr = _pixRect(gh - 1 - h, c);
                     grains.add(_Grain(grainColor, pr.center, v, _rng.nextDouble() - 0.5));
                   }
                 }
@@ -1497,6 +1591,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
           ),
           Expanded(
             child: LayoutBuilder(builder: (ctx, cons) {
+              _dpr = MediaQuery.devicePixelRatioOf(ctx);
               _computeLayout(cons.maxWidth, cons.maxHeight);
               return Stack(children: [
                 GestureDetector(
@@ -1590,9 +1685,9 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     contentW = min(w, 520.0);
     final roadH = max(48.0, min(h * 0.085, 56.0)); // 주차장 크기 트럭 + 채운 비율 글자가 들어가도록
     final fixed = top + gapRoad + roadH + gapLot + pad;
-    // 1) 이 화면에 맞는 세로 칸 수 (그림판에 최소 38% 높이를 남김)
+    // 1) 이 화면에 맞는 세로 칸 수 (그림판에 최소 48% 높이를 남김)
     final cellW = min(_cellPx, (contentW - 16) / _lotCols);
-    final lotAvail = h - fixed - h * 0.38;
+    final lotAvail = h - fixed - h * 0.48;
     final rows = (lotAvail / cellW).floor().clamp(_minLotRows, _maxLotRows);
     final prev = fitRows;
     fitRows = rows;
@@ -1601,7 +1696,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       WidgetsBinding.instance.addPostFrameCallback((_) { if (mounted) _prepareLevel(); });
     }
     // 2) 현재 레벨의 주차장 크기로 칸 크기 결정
-    cell = min(cellW, max(10.0, (h - fixed - h * 0.3) / _lotRows));
+    cell = min(cellW, max(10.0, (h - fixed - h * 0.45) / _lotRows));
     final lotH = cell * _lotRows;
     // 3) 남은 높이는 모두 그림판 (그림 원래 비율 유지)
     final aspect = gh == 0 ? 4 / 3 : gw / gh;
@@ -1609,7 +1704,8 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     double cw = contentW - 20;
     double ch = cw / aspect;
     if (ch > canvasMaxH) { ch = canvasMaxH; cw = ch * aspect; }
-    canvasRect = Rect.fromLTWH((w - cw) / 2, top, cw, ch);
+    (cw, ch) = _snapCanvas(cw, ch);
+    canvasRect = Rect.fromLTWH(((w - cw) / 2 * _dpr).round() / _dpr, top, cw, ch);
     roadRect = Rect.fromLTWH(0, canvasRect.bottom + gapRoad, w, roadH);
     final lotTop = roadRect.bottom + gapLot;
     lotRect = Rect.fromLTWH((w - cell * _lotCols) / 2, lotTop, cell * _lotCols, lotH);
@@ -1642,8 +1738,9 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     double cw = leftW - 24;
     double ch = cw / aspect;
     if (ch > canvasMaxH) { ch = canvasMaxH; cw = ch * aspect; }
-    final top = pad + 6 + max(0.0, (canvasMaxH - ch) / 2);
-    canvasRect = Rect.fromLTWH((leftW - cw) / 2, top, cw, ch);
+    (cw, ch) = _snapCanvas(cw, ch);
+    final top = ((pad + 6 + max(0.0, (canvasMaxH - ch) / 2)) * _dpr).round() / _dpr;
+    canvasRect = Rect.fromLTWH(((leftW - cw) / 2 * _dpr).round() / _dpr, top, cw, ch);
     roadRect = Rect.fromLTWH(0, canvasRect.bottom + gapRoad, leftW, roadH);
   }
 
