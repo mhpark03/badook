@@ -224,7 +224,9 @@ class _Vehicle {
   double t = 0; // 애니메이션 진행
   double exitDist = 0; // 진행 방향 칸 수
   Offset exitFrom = Offset.zero, exitTo = Offset.zero;
-  double pathLen = 0; // 주차장 밖에서 도로 입구까지 곡선 길이 (px)
+  double pathLen = 0; // 주차장 밖에서 도로 입구까지 길 길이 (px)
+  List<Offset> route = const []; // 주차장 둘레를 따라 도로 입구까지 가는 길 (촘촘한 점)
+  List<double> routeS = const []; // 각 점까지의 누적 거리
   double bump = 0, bumpDist = 0; // 막힘 애니메이션
   double pourTimer = 0;
   double roadU = 0; // 도로 위 위치 (도로 왼쪽 끝에서 트럭 가운데까지의 거리, px)
@@ -1155,7 +1157,8 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     v.slot = s;
     v.state = _VState.exiting;
     v.t = 0;
-    v.exitDist = free + v.len.toDouble() + 0.5;
+    // 주차장 둘레 길(_ringGap 바깥)까지만 곧게 나가고, 거기서 둘레를 따라 돌아감 (도로나 그림판까지 튀어나가지 않게)
+    v.exitDist = free + v.len / 2 + _ringGap / cell;
     v.dispatchNo = ++_dispatchCounter;
     setState(() {});
   }
@@ -1240,23 +1243,109 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
   /// 주차장에서 나와 도로로 가는 속도 (초당 칸 수)
   static const double _driveSpeed = 12;
 
-  /// 주차장을 빠져나온 곳에서 도로 입구(왼쪽 끝, 오른쪽을 향함)까지 가는 3차 베지어 곡선의 네 점.
-  /// 출발할 때는 트럭이 향하던 방향, 도착할 때는 도로 방향(오른쪽)으로 자연스럽게 꺾임.
-  (Offset, Offset, Offset, Offset) _drivePath(_Vehicle v) {
-    final p0 = v.exitTo;
-    final p3 = roadStart;
-    final k = max(cell * 2, (p3 - p0).distance * 0.45);
-    return (p0, p0 + _dirVec(v.dir) * k, p3 - Offset(roadRtl ? -k : k, 0), p3);
+  /// 주차장을 빠져나온 곳에서 도로 입구까지 가는 길: 주차장을 가로지르지 않고 둘레(바깥 한 칸)를 따라
+  /// 도로에 가장 가까운 모서리까지 간 뒤, 곡선으로 꺾어 도로 입구(도로 방향)로 들어감. 모서리는 둥글게.
+  /// 주차장 둘레 길이 주차장 가장자리에서 떨어진 거리 (px): 트럭 폭이 주차장에 걸치지 않을 만큼,
+  /// 가로 화면에서는 왼쪽 그림판·도로와 주차장 사이 틈 안쪽으로
+  double get _ringGap {
+    var g = cell * 0.9;
+    if (landscape) g = min(g, max(4.0, (lotRect.left - roadRect.right) * 0.6));
+    return g;
   }
 
-  /// 곡선 위 [t] 위치와 진행 방향 각도 (0 = 위쪽, 시계방향)
+  List<Offset> _buildRoute(_Vehicle v) {
+    final ring = lotRect.inflate(_ringGap);
+    final corners = [ring.topLeft, ring.topRight, ring.bottomRight, ring.bottomLeft]; // 시계 방향
+    final perim = 2 * (ring.width + ring.height);
+    // 둘레 위 위치 (왼쪽 위 모서리에서 시계 방향 거리)
+    double sOf(Offset q) {
+      if ((q.dy - ring.top).abs() < 0.5) return q.dx - ring.left;
+      if ((q.dx - ring.right).abs() < 0.5) return ring.width + q.dy - ring.top;
+      if ((q.dy - ring.bottom).abs() < 0.5) return ring.width + ring.height + ring.right - q.dx;
+      return 2 * ring.width + ring.height + ring.bottom - q.dy;
+    }
+    // 빠져나온 곳에서 가장 가까운 둘레 위 점
+    final p = v.exitTo;
+    Offset entry;
+    if (ring.contains(p)) {
+      final d = [p.dy - ring.top, ring.right - p.dx, ring.bottom - p.dy, p.dx - ring.left];
+      final k = d.indexOf(d.reduce(min));
+      entry = [Offset(p.dx, ring.top), Offset(ring.right, p.dy), Offset(p.dx, ring.bottom), Offset(ring.left, p.dy)][k];
+    } else {
+      entry = Offset(p.dx.clamp(ring.left, ring.right), p.dy.clamp(ring.top, ring.bottom));
+    }
+    // 도로 입구에 가장 가까운 모서리 (세로 화면: 왼쪽 위, 가로 화면: 왼쪽 아래 쪽 등)
+    int gate = 0;
+    for (int i = 1; i < 4; i++) {
+      if ((corners[i] - roadStart).distance < (corners[gate] - roadStart).distance) gate = i;
+    }
+    final cs = [0.0, ring.width, ring.width + ring.height, 2 * ring.width + ring.height]; // 모서리의 둘레 위 위치
+    final sE = sOf(entry);
+    // 시계·반시계 중 gate 까지 짧은 쪽으로, 지나는 모서리를 차례로
+    final dir = (cs[gate] - sE) % perim <= (sE - cs[gate]) % perim ? 1.0 : -1.0;
+    final pts = <Offset>[p, entry];
+    var s0 = sE;
+    for (int n = 0; n < 4; n++) {
+      int ci = 0;
+      double best = double.infinity;
+      for (int i = 0; i < 4; i++) {
+        final d = (dir * (cs[i] - s0)) % perim;
+        if (d > 0.5 && d < best) {
+          best = d;
+          ci = i;
+        }
+      }
+      if ((dir * (cs[gate] - s0)) % perim <= best + 0.5) break; // gate 가 다음 모서리이거나 이미 gate 위
+      pts.add(corners[ci]);
+      s0 = cs[ci];
+    }
+    if ((pts.last - corners[gate]).distance > 0.5) pts.add(corners[gate]);
+    // gate 모서리에서 도로 쪽으로 조금 나간 점까지 (모서리에서 꺾이는 것도 둥글게 다듬어지게)
+    final road = roadStart;
+    final toRoad0 = road - corners[gate];
+    final out = toRoad0.dy.abs() >= toRoad0.dx.abs() ? Offset(0, toRoad0.dy.sign) : Offset(toRoad0.dx.sign, 0);
+    final lead = min(cell * 1.2, (out.dx != 0 ? toRoad0.dx.abs() : toRoad0.dy.abs()) * 0.5);
+    pts.add(corners[gate] + out * lead);
+    // 모서리를 둥글게 (차이킨 다듬기, 시작·끝 점은 그대로)
+    var poly = pts;
+    for (int it = 0; it < 3; it++) {
+      final q = <Offset>[poly.first];
+      for (int i = 0; i < poly.length - 1; i++) {
+        final a = poly[i], b = poly[i + 1];
+        if (i > 0) q.add(a * 0.75 + b * 0.25);
+        if (i < poly.length - 2) q.add(a * 0.25 + b * 0.75);
+      }
+      q.add(poly.last);
+      poly = q;
+    }
+    // 모서리에서 도로 입구로: 도로 쪽으로 나가다가 도로 방향으로 꺾이는 곡선
+    final g = poly.last;
+    final k = max(cell * 1.5, (road - g).distance * 0.5);
+    final c1 = g + out * k, c2 = road - Offset(roadRtl ? -k : k, 0);
+    for (int i = 1; i <= 16; i++) {
+      final t = i / 16, u = 1 - t;
+      poly.add(g * (u * u * u) + c1 * (3 * u * u * t) + c2 * (3 * u * t * t) + road * (t * t * t));
+    }
+    return poly;
+  }
+
+  /// 길 [t](0~1) 위치와 진행 방향 각도 (0 = 위쪽, 시계방향)
   (Offset, double) _drivePos(_Vehicle v, double t) {
-    final (p0, p1, p2, p3) = _drivePath(v);
-    final u = 1 - t;
-    final pos = p0 * (u * u * u) + p1 * (3 * u * u * t) + p2 * (3 * u * t * t) + p3 * (t * t * t);
-    final d = (p1 - p0) * (3 * u * u) + (p2 - p1) * (6 * u * t) + (p3 - p2) * (3 * t * t);
-    final a = d.distance < 1e-6 ? roadAngle : atan2(d.dx, -d.dy);
-    return (pos, a);
+    final r = v.route, rs = v.routeS;
+    if (r.length < 2) return (r.isEmpty ? roadStart : r.first, roadAngle);
+    final target = t.clamp(0.0, 1.0) * rs.last;
+    int lo = 0, hi = rs.length - 1;
+    while (hi - lo > 1) {
+      final mid = (lo + hi) >> 1;
+      if (rs[mid] <= target) { lo = mid; } else { hi = mid; }
+    }
+    final seg = rs[hi] - rs[lo];
+    final f = seg <= 0 ? 0.0 : (target - rs[lo]) / seg;
+    final pos = r[lo] + (r[hi] - r[lo]) * f;
+    // 방향은 조금 앞뒤 점으로 (꺾일 때 차체가 부드럽게 돌게)
+    final a0 = r[max(0, lo - 1)], a1 = r[min(r.length - 1, hi + 1)];
+    final d = a1 - a0;
+    return (pos, d.distance < 1e-6 ? roadAngle : atan2(d.dx, -d.dy));
   }
 
   /// 도로 위 트럭 이동 (원형 도로).
@@ -1373,9 +1462,14 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
             v.exitTo = v.exitFrom + _dirVec(v.dir) * v.exitDist * cell;
             v.state = _VState.toSlot;
             v.t = 0;
-            // 곡선 길이 (대략: 직선거리와 조절점 경로의 평균)
-            final (p0, p1, p2, p3) = _drivePath(v);
-            v.pathLen = ((p3 - p0).distance + (p1 - p0).distance + (p2 - p1).distance + (p3 - p2).distance) / 2;
+            // 주차장 둘레를 따라 도로 입구까지 가는 길
+            v.route = _buildRoute(v);
+            final acc = <double>[0];
+            for (int i = 1; i < v.route.length; i++) {
+              acc.add(acc.last + (v.route[i] - v.route[i - 1]).distance);
+            }
+            v.routeS = acc;
+            v.pathLen = acc.last;
           }
           changed = true;
           break;
