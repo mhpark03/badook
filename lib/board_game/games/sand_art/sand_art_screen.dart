@@ -595,10 +595,10 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         _ => (1.0, 1.0),
       };
 
-  /// 웹툰 컷 레벨의 가로 칸 수 (레벨 기준): 5레벨마다 5칸씩 촘촘하게 (1~5: 64칸 … 96~: 159칸, 최대 160칸)
+  /// 웹툰 컷 레벨의 가로 칸 수 (레벨 기준): 5레벨마다 5칸씩 촘촘하게 (1~5: 80칸 … 81~: 160칸)
   /// 실제로는 [_webtoonWidthHere] 로 기기 화면의 최소 모래 크기(2.5dp)까지만 줄임
   /// (tools/sand_art/build_webtoon.py 의 tier_w 와 동일)
-  static int _webtoonWidth(int level) => min(64 + (level - 1) ~/ 5 * 5, 160);
+  static int _webtoonWidth(int level) => min(80 + (level - 1) ~/ 5 * 5, 160);
 
   /// 모래 한 칸의 최소 크기 (dp): 레벨이 올라 칸이 작아져도 이 기기에서 이보다 작아지지 않게
   static const double _minSandDp = 2.5;
