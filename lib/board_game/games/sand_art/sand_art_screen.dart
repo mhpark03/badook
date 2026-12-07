@@ -484,8 +484,8 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
   }
 
   // 입체 구슬 그림 (구슬 하나를 미리 그려두고 색만 바꿔 한 번에 찍음)
-  static const double beadSprite = 64;
-  ui.Image? beadImg, glossImg;
+  static const double beadSprite = 8;
+  ui.Image? beadImg;
   List<int> paletteArgb = [];
   bool pendingStart = false;
 
@@ -508,30 +508,12 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     super.dispose();
   }
 
-  /// 구슬 몸통(가운데 밝고 테두리 어두운 회색 → 색을 곱해 씀)과 반짝이는 점을 이미지로 준비
+  /// 모래 반점용 흰 사각형 이미지 (색을 곱해 씀) - 비슷한 게임처럼 틈 없이 채운 모래 위에 작은 점만 찍음
   Future<void> _makeBeadSprites() async {
     const sz = beadSprite;
-    const c = Offset(sz / 2, sz / 2);
     final r1 = ui.PictureRecorder();
-    final c1 = Canvas(r1);
-    c1.drawCircle(
-        c,
-        sz * 0.47,
-        Paint()
-          ..shader = ui.Gradient.radial(const Offset(sz * 0.42, sz * 0.4), sz * 0.55,
-              const [Color(0xFFFFFFFF), Color(0xFFF0F0F0), Color(0xFFA6A6A6)], const [0.0, 0.6, 1.0]));
-    final r2 = ui.PictureRecorder();
-    final c2 = Canvas(r2);
-    c2.drawCircle(
-        const Offset(sz * 0.36, sz * 0.32),
-        sz * 0.14,
-        Paint()
-          ..shader = ui.Gradient.radial(const Offset(sz * 0.36, sz * 0.32), sz * 0.14,
-              const [Color(0xCCFFFFFF), Color(0x00FFFFFF)]));
-    final a = await r1.endRecording().toImage(sz.toInt(), sz.toInt());
-    final b = await r2.endRecording().toImage(sz.toInt(), sz.toInt());
-    beadImg = a;
-    glossImg = b;
+    Canvas(r1).drawRect(const Rect.fromLTWH(0, 0, sz, sz), Paint()..color = Colors.white);
+    beadImg = await r1.endRecording().toImage(sz.toInt(), sz.toInt());
     if (mounted) setState(() {});
   }
 
@@ -611,9 +593,23 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         _ => (1.0, 1.0),
       };
 
-  /// 웹툰 컷 레벨의 가로 칸 수: 5레벨마다 5칸씩 촘촘하게 (1~5: 64칸 … 96~: 159칸, 최대 160칸)
+  /// 웹툰 컷 레벨의 가로 칸 수 (레벨 기준): 5레벨마다 5칸씩 촘촘하게 (1~5: 64칸 … 96~: 159칸, 최대 160칸)
+  /// 실제로는 [_webtoonWidthHere] 로 기기 화면의 최소 모래 크기(2.5dp)까지만 줄임
   /// (tools/sand_art/build_webtoon.py 의 tier_w 와 동일)
   static int _webtoonWidth(int level) => min(64 + (level - 1) ~/ 5 * 5, 160);
+
+  /// 모래 한 칸의 최소 크기 (dp): 레벨이 올라 칸이 작아져도 이 기기에서 이보다 작아지지 않게
+  static const double _minSandDp = 2.5;
+
+  /// 이 기기 화면에서의 웹툰 컷 가로 칸 수: 레벨 진행 칸 수, 최소 모래 크기로 정한 칸 수, 저장된 칸 수 중 가장 작은 값
+  int _webtoonWidthHere(int level, int dataW) {
+    int byDevice = dataW;
+    if (_layoutSize != null) {
+      _computeLayout(_layoutSize!.width, _layoutSize!.height); // 지금 그림(gw×gh) 비율의 그림판 크기
+      if (canvasRect.width > 0) byDevice = (canvasRect.width / _minSandDp).floor();
+    }
+    return max(16, min(min(_webtoonWidth(level), byDevice), dataW));
+  }
 
   /// 그림에서 가로세로 [c] 비율 크기의 창을, 눈에 띄는 부분(그림에 드문 색, 바탕색이 아닌 곳)이 가장 많은 곳으로 잘라냄.
   /// 가운데에 가까운 곳을 조금 더 선호.
@@ -689,6 +685,43 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     gh = nh;
   }
 
+  /// 그림에 쓰인 트럭 색 계열 중 색이 가장 비슷한 두 계열을 하나로 (모래가 많은 쪽 트럭 색을 씀)
+  bool _mergeClosestGroups() {
+    final count = <int, int>{};
+    for (final row in target) {
+      for (final c in row) {
+        count[groupOf[c]] = (count[groupOf[c]] ?? 0) + 1;
+      }
+    }
+    final used = count.keys.toList();
+    if (used.length < 2) return false;
+    double dist(Color a, Color b) {
+      final dr = (a.r - b.r) * 255, dg = (a.g - b.g) * 255, db = (a.b - b.b) * 255;
+      return 2 * dr * dr + 4 * dg * dg + 3 * db * db; // 눈에 가까운 가중 RGB 거리
+    }
+    int bi = -1, bj = -1;
+    double best = double.infinity;
+    for (int a = 0; a < used.length; a++) {
+      for (int b = a + 1; b < used.length; b++) {
+        final d = dist(truckColors[used[a]], truckColors[used[b]]);
+        if (d < best) {
+          best = d;
+          bi = used[a];
+          bj = used[b];
+        }
+      }
+    }
+    final keep = count[bi]! >= count[bj]! ? bi : bj, drop = keep == bi ? bj : bi;
+    // 모래 색 = 트럭 색인 그림이면 합쳐진 모래도 남은 트럭 색으로 칠함 (짝이 눈으로 맞게)
+    final dropColor = truckColors[drop];
+    palette = [
+      for (int i = 0; i < palette.length; i++)
+        groupOf[i] == drop && palette[i] == dropColor ? truckColors[keep] : palette[i]
+    ];
+    groupOf = [for (final g in groupOf) g == drop ? keep : g]; // 레벨 데이터의 목록은 바꾸지 않음
+    return true;
+  }
+
   void _startLevel([int artShift = 0]) {
     if (fitRows > 0) _lotRows = fitRows;
     if (artLevels.isNotEmpty) {
@@ -704,7 +737,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       // 낮은 레벨은 주인공 부분만 잘라 모래 수를 줄이고, 30레벨마다 더 넓게·잘게
       if (art.full) {
         // 웹툰 컷: 인물 중심으로 이미 잘린 그림 → 5레벨마다 칸 수를 늘림 (굵은 픽셀 → 점점 촘촘)
-        final f = gw / _webtoonWidth(level);
+        final f = gw / _webtoonWidthHere(level, gw);
         if (f > 1) _coarsen(f);
       } else {
         final (crop, f) = _viewFor(level);
@@ -735,17 +768,22 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     smallCap = max(10, (carCap * 0.8 / 10).round() * 10);
     busCap = (carCap * 1.5 / 10).round() * 10;
 
-    final nColors = {for (final row in target) ...row}.length;
-    final targetCount = (gw * gh / (carCap * 1.02)).ceil() + nColors + 2;
+    // 그림 색이 많아도(웹툰 24색) 트럭은 계열 단위 → 계열 수로 트럭 수를 정함
     List<_Vehicle>? result;
-    for (int attempt = 0; attempt < 80 && result == null; attempt++) {
-      final layout = _genLayout(targetCount);
-      // 대기칸 5칸 기준으로 생성 (아래 무작위 검증 플레이도 5칸 기준이라 여유칸 시도는 시간만 낭비했음)
-      result = _assignColors(layout, _baseSlots);
-      // 실제 게임처럼 매번 다른 열에서 실어도 끝까지 풀리는지 3번 더 확인
-      if (result != null && !_verifyPlay(result, 3)) result = null;
-      // 실제 도로 규칙(이동·트럭 아래에서만 싣기·입구 양보)으로 끝까지 풀리는지 가상으로 돌려봄
-      if (result != null && canvasRect.width > 0 && !_verifyRoad(result)) result = null;
+    for (int stage = 0; result == null; stage++) {
+      final nGroups = {for (final row in target) for (final c in row) groupOf[c]}.length;
+      final targetCount = (gw * gh / (carCap * 1.02)).ceil() + nGroups + 2;
+      for (int attempt = 0; attempt < 40 && result == null; attempt++) {
+        final layout = _genLayout(targetCount);
+        // 대기칸 5칸 기준으로 생성 (아래 무작위 검증 플레이도 5칸 기준이라 여유칸 시도는 시간만 낭비했음)
+        result = _assignColors(layout, _baseSlots);
+        // 실제 게임처럼 매번 다른 열에서 실어도 끝까지 풀리는지 3번 더 확인
+        if (result != null && !_verifyPlay(result, 3)) result = null;
+        // 실제 도로 규칙(이동·트럭 아래에서만 싣기·입구 양보)으로 끝까지 풀리는지 가상으로 돌려봄
+        if (result != null && canvasRect.width > 0 && !_verifyRoad(result)) result = null;
+      }
+      // 안 되면 가장 비슷한 두 트럭 색 계열을 합쳐 다시 (그림은 그대로, 트럭 색만 줄어 쉬워짐)
+      if (result == null && (nGroups <= 3 || !_mergeClosestGroups())) break;
     }
     if (result == null && artLevels.isNotEmpty && artShift < artLevels.length - 1) {
       // 그래도 안 되면 다음 그림으로 대체 (빈 레벨 방지)
@@ -1634,12 +1672,13 @@ class _Painter extends CustomPainter {
     canvas.drawRect(r, Paint()..color = const Color(0xFFE9E4DA));
     canvas.save();
     canvas.clipRect(r);
-    final p = Paint();
+    // 계단 끝이 흐려지는 안티에일리어싱을 끄고 이웃 칸과 살짝 겹쳐 그려 칸 사이 선(격자)이 보이지 않게
+    final p = Paint()..isAntiAlias = false;
     final ph = r.height / s.gh;
     final pw = r.width / s.gw;
-    final beads = s.beadImg != null && s.glossImg != null && s.paletteArgb.length == s.palette.length;
+    final specks = s.beadImg != null && s.paletteArgb.length == s.palette.length;
     final view = s.viewCols();
-    // 1) 바탕: 같은 색 구간을 한 번에 (구슬 사이 틈은 조금 어두운 같은 색)
+    // 1) 모래: 같은 색 구간을 틈 없이 한 번에 칠함
     for (int x = 0; x < s.gw; x++) {
       final col = view[x]; // 위→아래, 마지막이 맨 아래
       final n = col.length;
@@ -1654,14 +1693,15 @@ class _Painter extends CustomPainter {
         }
         final top = r.top + (s.gh - n + j) * ph - off;
         final bottom = r.top + (s.gh - n + k + 1) * ph - off;
-        final c = s.palette[col[j]];
-        p.color = beads ? Color.lerp(c, Colors.black, 0.45)! : c;
-        canvas.drawRect(Rect.fromLTRB(left - 0.3, top - 0.3, left + pw + 0.3, bottom + 0.3), p);
+        p.color = s.palette[col[j]];
+        canvas.drawRect(Rect.fromLTRB(left - 0.5, top - 0.5, left + pw + 0.5, bottom + 0.5), p);
         j = k + 1;
       }
     }
-    // 2) 입체 구슬: 구슬 이미지 하나를 색만 바꿔 모든 알갱이 위치에 한 번에 찍음
-    if (beads) {
+    // 2) 모래 느낌: 일부 알갱이에 칸보다 작은 어둡거나 밝은 점 (알갱이마다 고정된 무늬라 떨어져도 같이 움직임)
+    if (specks) {
+      final dark = [for (final c in s.palette) Color.lerp(c, Colors.black, 0.2)!.toARGB32()];
+      final light = [for (final c in s.palette) Color.lerp(c, Colors.white, 0.22)!.toARGB32()];
       int total = 0;
       for (final col in view) {
         total += col.length;
@@ -1669,16 +1709,18 @@ class _Painter extends CustomPainter {
       if (total > 0) {
         final xf = Float32List(total * 4), rc = Float32List(total * 4);
         final colors = Int32List(total);
-        final size = min(pw, ph) * 1.04;
+        final size = max(1.0, min(pw, ph) * 0.5);
         final scale = size / _SandArtScreenState.beadSprite;
         int i = 0;
         for (int x = 0; x < s.gw; x++) {
           final col = view[x];
           final n = col.length;
           final off = s.colOff[x] * ph;
-          final tx = r.left + x * pw + (pw - size) / 2;
           for (int j = 0; j < n; j++) {
-            final ty = r.top + (s.gh - n + j) * ph - off + (ph - size) / 2;
+            final h = ((x * 73856093) ^ (j * 19349663)) & 0x7fffffff;
+            if (h % 100 >= 14) continue; // 약 14% 알갱이에만
+            final tx = r.left + x * pw + (pw - size) * ((h >> 8) % 3) / 2;
+            final ty = r.top + (s.gh - n + j) * ph - off + (ph - size) * ((h >> 12) % 3) / 2;
             xf[i * 4] = scale;
             xf[i * 4 + 1] = 0;
             xf[i * 4 + 2] = tx;
@@ -1687,13 +1729,14 @@ class _Painter extends CustomPainter {
             rc[i * 4 + 1] = 0;
             rc[i * 4 + 2] = _SandArtScreenState.beadSprite;
             rc[i * 4 + 3] = _SandArtScreenState.beadSprite;
-            colors[i] = s.paletteArgb[col[j]];
+            colors[i] = ((h >> 16) % 10 < 7 ? dark : light)[col[j]];
             i++;
           }
         }
-        final ap = Paint()..filterQuality = FilterQuality.medium;
-        canvas.drawRawAtlas(s.beadImg!, xf, rc, colors, BlendMode.modulate, null, ap);
-        canvas.drawRawAtlas(s.glossImg!, xf, rc, null, null, null, ap);
+        if (i > 0) {
+          canvas.drawRawAtlas(s.beadImg!, Float32List.sublistView(xf, 0, i * 4), Float32List.sublistView(rc, 0, i * 4),
+              Int32List.sublistView(colors, 0, i), BlendMode.modulate, null, Paint());
+        }
       }
     }
     canvas.restore();
