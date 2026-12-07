@@ -570,6 +570,36 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     });
   }
 
+  /// 임시(테스트용): 원하는 레벨로 바로 이동
+  void _pickLevel() {
+    final ctl = TextEditingController(text: '$level');
+    final maxLv = max(artLevels.length, 1);
+    void go(BuildContext c) {
+      final v = int.tryParse(ctl.text.trim());
+      if (v == null) return;
+      Navigator.pop(c);
+      level = v.clamp(1, maxLv);
+      _saveLevel();
+      _prepareLevel();
+    }
+    showDialog(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: Text('레벨 선택 (1~$maxLv)'),
+        content: TextField(
+          controller: ctl,
+          autofocus: true,
+          keyboardType: TextInputType.number,
+          onSubmitted: (_) => go(c),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(c), child: const Text('취소')),
+          ElevatedButton(onPressed: () => go(c), child: const Text('이동')),
+        ],
+      ),
+    );
+  }
+
   // ─── 레벨 생성 ─────────────────────────────────────────
   /// 레벨별 그림 보기: (그림에서 잘라 쓸 비율, 모래 한 알이 원본 몇 칸×몇 칸인지).
   /// 낮은 레벨은 모래 수를 줄이되 그림 전체를 굵게 만들지 않고, 주인공 부분만 잘라 형태가 보이게 함.
@@ -1405,6 +1435,10 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
                         textAlign: TextAlign.center,
                         style: const TextStyle(fontSize: 11, color: Color(0xFF8B6A4B))),
                 ]),
+              ),
+              IconButton( // 임시(테스트용) 레벨 선택
+                icon: const Icon(Icons.format_list_numbered, color: Color(0xFF6B4A2B)),
+                onPressed: _pickLevel,
               ),
               SizedBox(
                 width: 48,
