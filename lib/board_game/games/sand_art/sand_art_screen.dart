@@ -58,7 +58,9 @@ class _ArtLevel {
   final List<int> groups; // 그림 색 → 트럭 색 계열
   final List<Color> truckColors; // 트럭 색 계열
   final String data;
-  _ArtLevel(this.title, this.artist, this.w, this.h, this.palette, this.groups, this.truckColors, this.data);
+  final bool full; // true: 이미 그림 전체를 쓰는 8비트 그림 (웹툰 컷) → 자르지 않고 칸 수만 줄임
+  _ArtLevel(this.title, this.artist, this.w, this.h, this.palette, this.groups, this.truckColors, this.data,
+      this.full);
 
   static Color _hex(Object c) => Color(0xFF000000 | int.parse(c as String, radix: 16));
 
@@ -76,6 +78,7 @@ class _ArtLevel {
                 : [for (final g in e['groups'] as List) g as int],
             [for (final c in (e['truckColors'] ?? e['palette']) as List) _hex(c)],
             e['data'] as String,
+            e['view'] == 'full',
           )
       ];
 }
@@ -578,6 +581,9 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
         _ => (1.0, 1.0),
       };
 
+  /// 웹툰 컷 레벨의 가로 칸 수 (tools/sand_art/build_webtoon.py 의 TIER_W 와 동일)
+  static int _webtoonWidth(int level) => const [48, 60, 80, 96][min((level - 1) ~/ 30, 3)];
+
   /// 그림에서 가로세로 [c] 비율 크기의 창을, 눈에 띄는 부분(그림에 드문 색, 바탕색이 아닌 곳)이 가장 많은 곳으로 잘라냄.
   /// 가운데에 가까운 곳을 조금 더 선호.
   void _focusCrop(double c) {
@@ -665,9 +671,15 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       artTitle = art.artist.isEmpty ? art.title : '${art.title} · ${art.artist}';
       target = List.generate(gh, (r) => List.generate(gw, (c) => art.data.codeUnitAt(r * gw + c) - 48));
       // 낮은 레벨은 주인공 부분만 잘라 모래 수를 줄이고, 30레벨마다 더 넓게·잘게
-      final (crop, f) = _viewFor(level);
-      _focusCrop(crop);
-      if (f > 1) _coarsen(f);
+      if (art.full) {
+        // 웹툰 컷: 인물 중심으로 이미 잘린 그림 → 레벨 구간마다 48 / 60 / 80 / 96칸 (굵은 픽셀 → 점점 촘촘)
+        final f = gw / _webtoonWidth(level);
+        if (f > 1) _coarsen(f);
+      } else {
+        final (crop, f) = _viewFor(level);
+        _focusCrop(crop);
+        if (f > 1) _coarsen(f);
+      }
     } else {
       gw = min(24 + (level - 1) * 2, 32);
       gh = (gw * 3 / 4).round();
