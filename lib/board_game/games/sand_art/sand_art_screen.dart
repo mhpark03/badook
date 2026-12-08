@@ -3,7 +3,7 @@ import 'dart:math';
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:flutter/services.dart' show rootBundle;
+import 'package:flutter/services.dart' show rootBundle, HapticFeedback;
 import 'dart:ui' as ui;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:http/http.dart' as http;
@@ -1420,9 +1420,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
       v.roadU += moves[v]!;
       if (v.roadU > roadRect.width + roadMarginPx) {
         if (v.state == _VState.leaving) {
-          slots[v.slot] = null; // 가득 찬 트럭은 떠남
-          v.slot = -1;
-          v.t = 1;
+          v.t = 1; // 가득 찬 트럭은 떠남 (대기칸은 가득 찬 순간 이미 비움)
         } else {
           v.roadU -= loop; // 덜 찬 트럭은 왼쪽에서 다시 들어옴
         }
@@ -1536,6 +1534,10 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
           } else if (v.remaining == 0 && v.inFlight == 0) {
             v.state = _VState.leaving; // 가득 참 - 도로 끝까지 가서 떠남
             v.t = 0;
+            // 가득 차는 순간 대기칸을 비움 → 떠나는 동안에도 다음 트럭을 고를 수 있음
+            slots[v.slot] = null;
+            v.slot = -1;
+            if (mounted) HapticFeedback.mediumImpact(); // 실제 화면에서만 (배치 검사용 가상 플레이는 진동 없음)
           }
           break;
         case _VState.leaving:
