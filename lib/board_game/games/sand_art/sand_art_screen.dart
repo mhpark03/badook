@@ -238,6 +238,8 @@ class _Vehicle {
   List<double> routeS = const []; // 각 점까지의 누적 거리
   double bump = 0, bumpDist = 0; // 막힘 애니메이션
   double pourTimer = 0;
+  /// 이번 바퀴에 열마다 실은 모래 수 (한 열에서 위로 깊게 파 들어가지 않게 [_colCap]알까지만)
+  final Map<int, int> colTaken = {};
   double roadU = 0; // 도로 위 위치 (도로 왼쪽 끝에서 트럭 가운데까지의 거리, px)
   bool queued = false; // 도로 입구가 막혀 들어갈 차례를 기다리는 중
   int dispatchNo = 0; // 주차장에서 출발한 순서 (같은 색 트럭은 먼저 출발한 트럭부터 채움)
@@ -959,6 +961,8 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
 
   /// 두 번째 색을 실을 수 있는 높이: 맨 아래에서 그림 높이의 1/10 (최소 3알)
   int get _secondReach => max(3, gh ~/ 10);
+  /// 트럭 한 대가 한 바퀴에 한 열에서 수직으로 실을 수 있는 모래 수 (전체 높이의 1/10)
+  int get _colCap => max(2, gh ~/ 10);
 
   int _capOf(_Vehicle v) => v.size == 2 ? busCap : (v.size == 0 ? smallCap : carCap);
 
@@ -1423,6 +1427,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
           v.t = 1; // 가득 찬 트럭은 떠남 (대기칸은 가득 찬 순간 이미 비움)
         } else {
           v.roadU -= loop; // 덜 찬 트럭은 왼쪽에서 다시 들어옴
+          v.colTaken.clear(); // 다음 바퀴에는 다시 열마다 [_colCap]알까지 실을 수 있음
         }
       }
     }
@@ -1439,6 +1444,7 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
     final c1 = min(gw - 1, ((cx + half - canvasRect.left) / pw).floor());
     final opts = <int>[], opts2 = <int>[]; // 맨 아래가 트럭 색인 열 먼저, 없으면 두 번째 색
     for (int c = c0; c <= c1; c++) {
+      if ((v.colTaken[c] ?? 0) >= _colCap) continue; // 이 열은 이번 바퀴에 실을 만큼 실음
       final h = board.heightFor(c, v.color);
       if (h == 0) {
         opts.add(c);
@@ -1510,11 +1516,12 @@ class _SandArtScreenState extends State<SandArtScreen> with SingleTickerProvider
               final c = _pickUnderTruck(v);
               if (c >= 0) {
                 // 맨 아래 모래와 바로 위 모래가 같은 색이면 두 알을 한 번에 실음 (빨리 채워짐)
-                for (int k = 0; k < 2 && v.remaining > 0; k++) {
+                for (int k = 0; k < 2 && v.remaining > 0 && (v.colTaken[c] ?? 0) < _colCap; k++) {
                   final h = board.heightFor(c, v.color);
                   if (h < 0) break;
                   final grainColor = board.takeFor(c, v.color); // 날아가는 모래는 그림 색 그대로
                   colOff[c] += 1;
+                  v.colTaken[c] = (v.colTaken[c] ?? 0) + 1;
                   taken++;
                   v.remaining--;
                   // 날아가는 모래 효과는 일정 개수까지만 (모래가 많아도 가볍게)
